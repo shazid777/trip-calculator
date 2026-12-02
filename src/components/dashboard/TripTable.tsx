@@ -272,7 +272,7 @@ export function TripTable({
                 {calculatedRows.map(({ row, expense, netProfit, rate }, index) => (
                   <tr key={row.key} className="group">
                     <td className="border-b border-slate-100 px-4 py-1.5 text-sm font-medium text-slate-500">
-                      {index + 1}
+                      {calculatedRows.length - index}
                     </td>
                     <td className="border-b border-slate-100 px-3 py-1.5">
                       <input
@@ -368,7 +368,7 @@ export function TripTable({
                       <button
                         type="button"
                         onClick={() =>
-                          setPendingDelete({ key: row.key, number: index + 1 })
+                          setPendingDelete({ key: row.key, number: calculatedRows.length - index })
                         }
                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 focus:outline-none focus:ring-2 focus:ring-rose-500/30"
                         aria-label={`Delete trip ${index + 1}`}
@@ -415,12 +415,12 @@ export function TripTable({
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    Trip {index + 1}
+                    Trip {calculatedRows.length - index}
                   </span>
                   <button
                     type="button"
                     onClick={() =>
-                      setPendingDelete({ key: row.key, number: index + 1 })
+                      setPendingDelete({ key: row.key, number: calculatedRows.length - index })
                     }
                     className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
                     aria-label={`Delete trip ${index + 1}`}

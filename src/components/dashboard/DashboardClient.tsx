@@ -217,7 +217,7 @@ export function DashboardClient({
             fare,
             rate,
           );
-          return [index + 1, distance, fare, expense, netProfit, rate];
+          return [dailyRows.length - index, distance, fare, expense, netProfit, rate];
         });
 
       const csvRows: (string | number)[][] = [
