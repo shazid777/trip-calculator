@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CloudUpload,
   Plus,
@@ -58,6 +58,8 @@ export function TripTable({
     number: number;
   } | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const blurTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const ignoreNextBlur = useRef(false);
 
   const calculatedRows = useMemo(
     () => rows.map((row) => ({ row, ...rowFinancials(row, expenseRate) })),
@@ -92,7 +94,21 @@ export function TripTable({
         break;
       }
     }
+    return () => {
+      if (blurTimeoutRef.current) {
+        clearTimeout(blurTimeoutRef.current);
+        blurTimeoutRef.current = null;
+      }
+    };
   }, [focusTarget]);
+
+  useEffect(() => {
+    return () => {
+      if (blurTimeoutRef.current) {
+        clearTimeout(blurTimeoutRef.current);
+      }
+    };
+  }, []);
 
   function handleAdd() {
     const key = onAdd();
@@ -109,11 +125,33 @@ export function TripTable({
       return;
     }
     event.preventDefault();
+    ignoreNextBlur.current = true;
     if (field === "distance") {
       setFocusTarget({ key: row.key, field: "fare" });
       return;
     }
     const nextRow = rows[index + 1];
+    if (nextRow) {
+      setFocusTarget({ key: nextRow.key, field: "distance" });
+    } else {
+      handleAdd();
+    }
+  }
+
+  function focusNextInput(
+    currentKey: string,
+    currentField: "distance" | "fare",
+    currentIndex: number,
+  ) {
+    if (blurTimeoutRef.current) {
+      clearTimeout(blurTimeoutRef.current);
+      blurTimeoutRef.current = null;
+    }
+    if (currentField === "distance") {
+      setFocusTarget({ key: currentKey, field: "fare" });
+      return;
+    }
+    const nextRow = rows[currentIndex + 1];
     if (nextRow) {
       setFocusTarget({ key: nextRow.key, field: "distance" });
     } else {
@@ -240,6 +278,7 @@ export function TripTable({
                       <input
                         type="text"
                         inputMode="decimal"
+                        enterKeyHint="done"
                         value={row.distance}
                         placeholder="0.00"
                         data-trip-key={row.key}
@@ -248,7 +287,25 @@ export function TripTable({
                         onChange={(event) =>
                           onUpdate(row.key, "distance", event.target.value)
                         }
-                        onBlur={() => onBlurRow(row.key)}
+                        onBlur={() => {
+                          onBlurRow(row.key);
+                          ignoreNextBlur.current = false;
+                          blurTimeoutRef.current = setTimeout(() => {
+                            if (ignoreNextBlur.current) {
+                              ignoreNextBlur.current = false;
+                              return;
+                            }
+                            const active = document.activeElement as
+                              | HTMLElement
+                              | null;
+                            const isTripInput =
+                              active?.dataset.tripKey &&
+                              active?.dataset.tripField;
+                            if (!isTripInput) {
+                              focusNextInput(row.key, "distance", index);
+                            }
+                          }, 100);
+                        }}
                         onKeyDown={(event) =>
                           handleEnter(event, row, index, "distance")
                         }
@@ -259,6 +316,7 @@ export function TripTable({
                       <input
                         type="text"
                         inputMode="decimal"
+                        enterKeyHint="done"
                         value={row.fare}
                         placeholder="0.00"
                         data-trip-key={row.key}
@@ -267,7 +325,25 @@ export function TripTable({
                         onChange={(event) =>
                           onUpdate(row.key, "fare", event.target.value)
                         }
-                        onBlur={() => onBlurRow(row.key)}
+                        onBlur={() => {
+                          onBlurRow(row.key);
+                          ignoreNextBlur.current = false;
+                          blurTimeoutRef.current = setTimeout(() => {
+                            if (ignoreNextBlur.current) {
+                              ignoreNextBlur.current = false;
+                              return;
+                            }
+                            const active = document.activeElement as
+                              | HTMLElement
+                              | null;
+                            const isTripInput =
+                              active?.dataset.tripKey &&
+                              active?.dataset.tripField;
+                            if (!isTripInput) {
+                              focusNextInput(row.key, "fare", index);
+                            }
+                          }, 100);
+                        }}
                         onKeyDown={(event) =>
                           handleEnter(event, row, index, "fare")
                         }
@@ -358,6 +434,7 @@ export function TripTable({
                     <input
                       type="text"
                       inputMode="decimal"
+                      enterKeyHint="done"
                       value={row.distance}
                       placeholder="0.00"
                       data-trip-key={row.key}
@@ -366,7 +443,25 @@ export function TripTable({
                       onChange={(event) =>
                         onUpdate(row.key, "distance", event.target.value)
                       }
-                      onBlur={() => onBlurRow(row.key)}
+                      onBlur={() => {
+                        onBlurRow(row.key);
+                        ignoreNextBlur.current = false;
+                        blurTimeoutRef.current = setTimeout(() => {
+                          if (ignoreNextBlur.current) {
+                            ignoreNextBlur.current = false;
+                            return;
+                          }
+                          const active = document.activeElement as
+                            | HTMLElement
+                            | null;
+                          const isTripInput =
+                            active?.dataset.tripKey &&
+                            active?.dataset.tripField;
+                          if (!isTripInput) {
+                            focusNextInput(row.key, "distance", index);
+                          }
+                        }, 100);
+                      }}
                       onKeyDown={(event) =>
                         handleEnter(event, row, index, "distance")
                       }
@@ -378,6 +473,7 @@ export function TripTable({
                     <input
                       type="text"
                       inputMode="decimal"
+                      enterKeyHint="done"
                       value={row.fare}
                       placeholder="0.00"
                       data-trip-key={row.key}
@@ -386,7 +482,25 @@ export function TripTable({
                       onChange={(event) =>
                         onUpdate(row.key, "fare", event.target.value)
                       }
-                      onBlur={() => onBlurRow(row.key)}
+                      onBlur={() => {
+                        onBlurRow(row.key);
+                        ignoreNextBlur.current = false;
+                        blurTimeoutRef.current = setTimeout(() => {
+                          if (ignoreNextBlur.current) {
+                            ignoreNextBlur.current = false;
+                            return;
+                          }
+                          const active = document.activeElement as
+                            | HTMLElement
+                            | null;
+                          const isTripInput =
+                            active?.dataset.tripKey &&
+                            active?.dataset.tripField;
+                          if (!isTripInput) {
+                            focusNextInput(row.key, "fare", index);
+                          }
+                        }, 100);
+                      }}
                       onKeyDown={(event) =>
                         handleEnter(event, row, index, "fare")
                       }

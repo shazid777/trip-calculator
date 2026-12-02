@@ -34,6 +34,7 @@ export function ExpenseRateField({ value, onChange }: ExpenseRateFieldProps) {
         <input
           type="text"
           inputMode="decimal"
+          enterKeyHint="done"
           value={text}
           onChange={(event) => {
             const sanitized = sanitizeAmountInput(event.target.value);

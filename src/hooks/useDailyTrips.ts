@@ -318,7 +318,7 @@ export function useDailyTrips({
       createdAt: new Date().toISOString(),
       dirty: false,
     };
-    setRowsSync((previous) => [...previous, row]);
+    setRowsSync((previous) => [row, ...previous]);
     return key;
   }, [date, setRowsSync]);
 

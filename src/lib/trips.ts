@@ -30,8 +30,8 @@ export async function fetchTripsForDate(
     .select("*")
     .eq("user_id", userId)
     .eq("trip_date", date)
-    .order("created_at", { ascending: true })
-    .order("id", { ascending: true });
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false });
 
   const failure = toError(error);
   if (failure) {
