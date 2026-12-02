@@ -2,6 +2,11 @@
 
 A production-ready ride-sharing income and expense tracker for the Bangladeshi market. It is a spreadsheet-style dashboard that records individual trips, calculates expenses at a configurable BDT-per-kilometre rate, and reports daily and monthly profit.
 
+## Live deployment
+
+- **App:** https://trip-calculator-alpha.vercel.app
+- **Source:** https://github.com/shazid777/trip-calculator
+
 - **Currency:** Bangladeshi Taka (BDT / ৳)
 - **Distance:** Kilometres (KM)
 - **Default operating expense:** ৳8 / KM
