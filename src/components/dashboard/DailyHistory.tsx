@@ -67,8 +67,127 @@ export function DailyHistory({
           </p>
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[680px] border-separate border-spacing-0 text-sm">
+        <>
+          <div className="divide-y divide-slate-100 md:hidden">
+            {days.map((day) => (
+              <button
+                key={day.date}
+                type="button"
+                onClick={() => onSelectDate(day.date)}
+                className="flex w-full flex-col gap-2 px-4 py-3 text-left transition hover:bg-slate-50/70"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <span className="inline-flex items-center gap-1 text-sm font-medium text-blue-600">
+                    {formatDateLabel(day.date)}
+                    <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                  </span>
+                  <span
+                    className={cn(
+                      "shrink-0 text-sm font-semibold tabular-nums",
+                      day.netProfit < 0 ? "text-rose-600" : "text-emerald-600",
+                    )}
+                  >
+                    {formatMoney(day.netProfit)}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-slate-500">
+                  <span>
+                    Trips{" "}
+                    <span className="font-medium tabular-nums text-slate-700">
+                      {formatNumber(day.tripCount)}
+                    </span>
+                  </span>
+                  <span className="text-right">
+                    Distance{" "}
+                    <span className="font-medium tabular-nums text-slate-700">
+                      {formatDistance(day.totalDistance)}
+                    </span>
+                  </span>
+                  <span>
+                    Fare{" "}
+                    <span className="font-medium tabular-nums text-slate-700">
+                      {formatMoney(day.totalFare)}
+                    </span>
+                  </span>
+                  <span className="text-right">
+                    Expenses{" "}
+                    <span className="font-medium tabular-nums text-slate-700">
+                      {formatMoney(day.totalExpenses)}
+                    </span>
+                  </span>
+                  <span className="col-span-2">
+                    Profit/KM{" "}
+                    <span
+                      className={cn(
+                        "font-medium tabular-nums",
+                        day.profitPerKm < 0
+                          ? "text-rose-600"
+                          : "text-slate-700",
+                      )}
+                    >
+                      {formatProfitPerKm(day.profitPerKm)}
+                    </span>
+                  </span>
+                </div>
+              </button>
+            ))}
+          </div>
+
+          <div className="border-t border-slate-100 bg-slate-50 px-4 py-3 md:hidden">
+            <div className="flex items-center justify-between gap-3 text-sm font-semibold text-slate-800">
+              <span>Month total</span>
+              <span
+                className={cn(
+                  "tabular-nums",
+                  totals.netProfit < 0 ? "text-rose-600" : "text-emerald-600",
+                )}
+              >
+                {formatMoney(totals.netProfit)}
+              </span>
+            </div>
+            <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-slate-500">
+              <span>
+                Trips{" "}
+                <span className="font-medium tabular-nums text-slate-700">
+                  {formatNumber(totals.tripCount)}
+                </span>
+              </span>
+              <span className="text-right">
+                Distance{" "}
+                <span className="font-medium tabular-nums text-slate-700">
+                  {formatDistance(totals.totalDistance)}
+                </span>
+              </span>
+              <span>
+                Fare{" "}
+                <span className="font-medium tabular-nums text-slate-700">
+                  {formatMoney(totals.totalFare)}
+                </span>
+              </span>
+              <span className="text-right">
+                Expenses{" "}
+                <span className="font-medium tabular-nums text-slate-700">
+                  {formatMoney(totals.totalExpenses)}
+                </span>
+              </span>
+              <span className="col-span-2">
+                Profit/KM{" "}
+                <span
+                  className={cn(
+                    "font-medium tabular-nums",
+                    totals.profitPerKm < 0
+                      ? "text-rose-600"
+                      : "text-slate-700",
+                  )}
+                >
+                  {formatProfitPerKm(totals.profitPerKm)}
+                </span>
+              </span>
+            </div>
+          </div>
+
+          <div className="hidden overflow-x-auto md:block">
+            <table className="w-full min-w-[680px] border-separate border-spacing-0 text-sm">
             <thead>
               <tr className="bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-500">
                 <th className="border-b border-slate-100 px-4 py-2.5 font-semibold">
@@ -176,7 +295,8 @@ export function DailyHistory({
               </tr>
             </tfoot>
           </table>
-        </div>
+          </div>
+        </>
       )}
     </section>
   );

@@ -394,8 +394,8 @@ export function TripTable({
                     />
                   </label>
                 </div>
-                <div className="mt-2 flex items-center justify-between text-xs">
-                  <span className="text-slate-500">
+                <div className="mt-2 flex flex-col gap-1 text-xs sm:flex-row sm:items-center sm:justify-between">
+                  <span className="min-w-0 break-words tabular-nums text-slate-500">
                     Expense{" "}
                     <span className="font-medium text-slate-700">
                       {formatMoney(expense)}
@@ -406,7 +406,7 @@ export function TripTable({
                   </span>
                   <span
                     className={cn(
-                      "font-semibold",
+                      "break-words font-semibold tabular-nums",
                       netProfit < 0 ? "text-rose-600" : "text-emerald-600",
                     )}
                   >

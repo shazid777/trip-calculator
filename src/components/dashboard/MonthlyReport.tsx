@@ -55,11 +55,11 @@ export function MonthlyReport({
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex w-full items-center gap-1.5 sm:w-auto">
           <button
             type="button"
             onClick={() => onMonthChange(shiftMonth(month.value, -1))}
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50"
             aria-label="Previous month"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden />
@@ -72,13 +72,13 @@ export function MonthlyReport({
                 onMonthChange(event.target.value);
               }
             }}
-            className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+            className="h-9 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 sm:flex-none"
             aria-label="Select report month"
           />
           <button
             type="button"
             onClick={() => onMonthChange(shiftMonth(month.value, 1))}
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50"
             aria-label="Next month"
           >
             <ChevronRight className="h-4 w-4" aria-hidden />
@@ -147,12 +147,12 @@ export function MonthlyReport({
             </div>
             {summary.bestEarningDay ? (
               <>
-                <p className="mt-1.5 text-sm font-semibold text-slate-900">
+                <p className="mt-1.5 break-words text-sm font-semibold text-slate-900">
                   {formatDateLabel(summary.bestEarningDay.date)}
                 </p>
                 <p
                   className={cn(
-                    "text-sm font-semibold",
+                    "break-words text-sm font-semibold tabular-nums",
                     summary.bestEarningDay.netProfit < 0
                       ? "text-rose-600"
                       : "text-emerald-600",
@@ -191,7 +191,7 @@ function MetricTile({
       </div>
       <p
         className={cn(
-          "mt-1.5 text-base font-semibold tracking-tight text-slate-900",
+          "mt-1.5 break-words text-sm font-semibold leading-tight tracking-tight tabular-nums text-slate-900 sm:text-base",
           valueClassName,
         )}
       >

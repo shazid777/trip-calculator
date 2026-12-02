@@ -109,9 +109,9 @@ function SummaryCard({ config }: { config: CardConfig }) {
         : "bg-blue-50 text-blue-600";
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+        <p className="min-w-0 break-words text-xs font-medium uppercase tracking-wide text-slate-500">
           {config.label}
         </p>
         <span
@@ -125,7 +125,7 @@ function SummaryCard({ config }: { config: CardConfig }) {
       </div>
       <p
         className={cn(
-          "mt-3 text-lg font-semibold tracking-tight sm:text-xl",
+          "mt-3 break-words text-base font-semibold leading-tight tracking-tight tabular-nums sm:text-xl",
           toneClass,
         )}
       >
