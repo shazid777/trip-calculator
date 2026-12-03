@@ -220,7 +220,7 @@ export function DashboardClient({
             grossProfitPerKm,
             fuelCost,
             mobilCost,
-          } = calculateTripFinancials(distance, fare, rate);
+        } = calculateTripFinancials(distance, fare);
           return [
             dailyRows.length - index,
             distance,
@@ -287,11 +287,7 @@ export function DashboardClient({
           grossProfitPerKm,
           fuelCost,
           mobilCost,
-        } = calculateTripFinancials(
-          trip.distance,
-          trip.fare,
-          trip.expense_rate,
-        );
+        } = calculateTripFinancials(trip.distance, trip.fare);
         return [
           trip.trip_date,
           nextNumber,

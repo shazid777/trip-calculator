@@ -38,7 +38,7 @@ function rowFinancials(row: TripRow, expenseRate: number) {
   const fare = parseAmountInput(row.fare);
   const rate = row.persisted ? (row.expenseRate ?? expenseRate) : expenseRate;
   const { expense, netProfit, grossProfitPerKm, fuelCost, mobilCost } =
-    calculateTripFinancials(distance, fare, rate);
+    calculateTripFinancials(distance, fare);
   return { distance, fare, rate, expense, netProfit, grossProfitPerKm, fuelCost, mobilCost };
 }
 

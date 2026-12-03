@@ -47,14 +47,12 @@ export function safeDivide(numerator: number, denominator: number): number {
 export function calculateTripFinancials(
   distance: number,
   fare: number,
-  expenseRate: number,
 ): TripFinancials {
   const safeDistance = toSafeNumber(distance);
   const safeFare = toSafeNumber(fare);
-  const safeRate = toSafeNumber(expenseRate);
   const fuelCost = roundMoney(safeDistance * FUEL_RATE_PER_KM);
   const mobilCost = roundMoney(safeDistance * MOBIL_RATE_PER_KM);
-  const expense = roundMoney(safeDistance * safeRate);
+  const expense = roundMoney(fuelCost + mobilCost);
   const netProfit = roundMoney(safeFare - expense);
   const grossProfitPerKm = roundMoney(safeDivide(safeFare, safeDistance));
   return { expense, netProfit, grossProfitPerKm, fuelCost, mobilCost };
@@ -71,7 +69,6 @@ export function summarizeTrips(trips: CalculableTrip[]): SummaryMetrics {
     const financials = calculateTripFinancials(
       trip.distance,
       trip.fare,
-      trip.expense_rate,
     );
     totalDistance += toSafeNumber(trip.distance);
     totalFare += toSafeNumber(trip.fare);
