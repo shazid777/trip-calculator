@@ -49,7 +49,8 @@ export function calculateTripFinancials(
   const safeRate = toSafeNumber(expenseRate);
   const expense = roundMoney(safeDistance * safeRate);
   const netProfit = roundMoney(safeFare - expense);
-  return { expense, netProfit };
+  const grossProfitPerKm = roundMoney(safeDivide(safeFare, safeDistance));
+  return { expense, netProfit, grossProfitPerKm };
 }
 
 export function summarizeTrips(trips: CalculableTrip[]): SummaryMetrics {
@@ -71,14 +72,16 @@ export function summarizeTrips(trips: CalculableTrip[]): SummaryMetrics {
   const tripCount = trips.length;
   const netProfit = roundMoney(totalFare - totalExpenses);
   const roundedDistance = roundDistance(totalDistance);
+  const roundedFare = roundMoney(totalFare);
 
   return {
     tripCount,
     totalDistance: roundedDistance,
     averageKmPerTrip: roundDistance(safeDivide(roundedDistance, tripCount)),
-    totalFare: roundMoney(totalFare),
+    totalFare: roundedFare,
     totalExpenses: roundMoney(totalExpenses),
     netProfit,
+    grossProfitPerKm: roundMoney(safeDivide(roundedFare, roundedDistance)),
     profitPerKm: roundMoney(safeDivide(netProfit, roundedDistance)),
   };
 }
@@ -112,6 +115,7 @@ export function groupTripsByDate(
         totalFare: metrics.totalFare,
         totalExpenses: metrics.totalExpenses,
         netProfit: metrics.netProfit,
+        grossProfitPerKm: metrics.grossProfitPerKm,
         profitPerKm: metrics.profitPerKm,
       };
     })

@@ -38,3 +38,7 @@ export function formatDistance(value: number): string {
 export function formatProfitPerKm(value: number): string {
   return `${CURRENCY_SYMBOL}${moneyFormatter.format(value)}/${DISTANCE_UNIT}`;
 }
+
+export function formatGrossProfitPerKm(value: number): string {
+  return `${CURRENCY_SYMBOL}${moneyFormatter.format(value)}/${DISTANCE_UNIT}`;
+}

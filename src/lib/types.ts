@@ -21,6 +21,7 @@ export interface TripInsert {
 export interface TripFinancials {
   expense: number;
   netProfit: number;
+  grossProfitPerKm: number;
 }
 
 export interface SummaryMetrics {
@@ -30,6 +31,7 @@ export interface SummaryMetrics {
   totalFare: number;
   totalExpenses: number;
   netProfit: number;
+  grossProfitPerKm: number;
   profitPerKm: number;
 }
 
@@ -40,6 +42,7 @@ export interface DailyHistoryRow {
   totalFare: number;
   totalExpenses: number;
   netProfit: number;
+  grossProfitPerKm: number;
   profitPerKm: number;
 }
 

@@ -128,6 +128,19 @@ export function DailyHistory({
                       {formatProfitPerKm(day.profitPerKm)}
                     </span>
                   </span>
+                  <span className="col-span-2">
+                    Gross/KM{" "}
+                    <span
+                      className={cn(
+                        "font-medium tabular-nums",
+                        day.grossProfitPerKm < 0
+                          ? "text-rose-600"
+                          : "text-slate-700",
+                      )}
+                    >
+                      {formatProfitPerKm(day.grossProfitPerKm)}
+                    </span>
+                  </span>
                 </div>
               </button>
             ))}
@@ -183,6 +196,19 @@ export function DailyHistory({
                   {formatProfitPerKm(totals.profitPerKm)}
                 </span>
               </span>
+              <span className="col-span-2">
+                Gross/KM{" "}
+                <span
+                  className={cn(
+                    "font-medium tabular-nums",
+                    totals.grossProfitPerKm < 0
+                      ? "text-rose-600"
+                      : "text-slate-700",
+                  )}
+                >
+                  {formatProfitPerKm(totals.grossProfitPerKm)}
+                </span>
+              </span>
             </div>
           </div>
 
@@ -210,6 +236,9 @@ export function DailyHistory({
                 </th>
                 <th className="border-b border-slate-100 px-4 py-2.5 text-right font-semibold">
                   Profit/KM
+                </th>
+                <th className="border-b border-slate-100 px-4 py-2.5 text-right font-semibold">
+                  Gross/KM
                 </th>
               </tr>
             </thead>
@@ -256,6 +285,16 @@ export function DailyHistory({
                   >
                     {formatProfitPerKm(day.profitPerKm)}
                   </td>
+                  <td
+                    className={cn(
+                      "border-b border-slate-100 px-4 py-2.5 text-right font-medium tabular-nums",
+                      day.grossProfitPerKm < 0
+                        ? "text-rose-600"
+                        : "text-slate-700",
+                    )}
+                  >
+                    {formatProfitPerKm(day.grossProfitPerKm)}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -291,6 +330,14 @@ export function DailyHistory({
                   )}
                 >
                   {formatProfitPerKm(totals.profitPerKm)}
+                </td>
+                <td
+                  className={cn(
+                    "px-4 py-3 text-right tabular-nums",
+                    totals.grossProfitPerKm < 0 ? "text-rose-600" : "text-slate-800",
+                  )}
+                >
+                  {formatProfitPerKm(totals.grossProfitPerKm)}
                 </td>
               </tr>
             </tfoot>

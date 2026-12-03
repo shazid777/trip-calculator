@@ -39,6 +39,8 @@ export function MonthlyReport({
     summary.netProfit < 0 ? "text-rose-600" : "text-emerald-600";
   const perKmTone =
     summary.profitPerKm < 0 ? "text-rose-600" : "text-emerald-600";
+  const grossPerKmTone =
+    summary.grossProfitPerKm < 0 ? "text-rose-600" : "text-emerald-600";
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -139,6 +141,12 @@ export function MonthlyReport({
             label="Profit / KM"
             value={`${CURRENCY_SYMBOL}${formatMoneyValue(summary.profitPerKm)}/${DISTANCE_UNIT}`}
             valueClassName={perKmTone}
+          />
+          <MetricTile
+            icon={Gauge}
+            label="Gross / KM"
+            value={`${CURRENCY_SYMBOL}${formatMoneyValue(summary.grossProfitPerKm)}/${DISTANCE_UNIT}`}
+            valueClassName={grossPerKmTone}
           />
           <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3">
             <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-amber-700">

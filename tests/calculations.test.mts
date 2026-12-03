@@ -34,6 +34,7 @@ test("Test Case 3: daily totals, averages, and profit per KM", () => {
   assert.equal(summary.netProfit, 280);
   assert.equal(summary.averageKmPerTrip, 7.5);
   assert.equal(summary.profitPerKm, 18.67);
+  assert.equal(summary.grossProfitPerKm, 26.67);
 });
 
 test("Test Case 4: each trip keeps its own expense-rate snapshot", () => {
@@ -74,6 +75,18 @@ test("Decimal values and money rounding are handled correctly", () => {
   assert.equal(result.expense, 61.63);
   assert.equal(result.netProfit, 138.36);
   assert.equal(roundMoney(18.666666), 18.67);
+});
+
+test("Gross profit per KM is fare divided by distance", () => {
+  // 180 BDT for 11.1 KM → 16.2162... → 16.22
+  const result = calculateTripFinancials(11.1, 180, 8);
+  assert.equal(result.grossProfitPerKm, 16.22);
+
+  // Zero distance → 0 instead of Infinity
+  assert.equal(calculateTripFinancials(0, 100, 8).grossProfitPerKm, 0);
+
+  // 10 KM at 250 → 25 BDT/KM
+  assert.equal(calculateTripFinancials(10, 250, 8).grossProfitPerKm, 25);
 });
 
 test("Negative or invalid numbers are treated as zero", () => {

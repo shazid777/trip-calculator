@@ -9,8 +9,8 @@ import {
   Trash2,
 } from "lucide-react";
 import type { TripRow } from "@/hooks/useDailyTrips";
-import { calculateTripFinancials } from "@/lib/calculations";
-import { formatMoney, formatNumber } from "@/lib/format";
+import { calculateTripFinancials, roundMoney, safeDivide } from "@/lib/calculations";
+import { formatMoney, formatNumber, formatProfitPerKm } from "@/lib/format";
 import { CURRENCY_SYMBOL, DISTANCE_UNIT } from "@/lib/constants";
 import { parseAmountInput } from "@/lib/numbers";
 import { cn } from "@/lib/cn";
@@ -37,8 +37,12 @@ function rowFinancials(row: TripRow, expenseRate: number) {
   const distance = parseAmountInput(row.distance);
   const fare = parseAmountInput(row.fare);
   const rate = row.persisted ? (row.expenseRate ?? expenseRate) : expenseRate;
-  const { expense, netProfit } = calculateTripFinancials(distance, fare, rate);
-  return { distance, fare, rate, expense, netProfit };
+  const { expense, netProfit, grossProfitPerKm } = calculateTripFinancials(
+    distance,
+    fare,
+    rate,
+  );
+  return { distance, fare, rate, expense, netProfit, grossProfitPerKm };
 }
 
 export function TripTable({
@@ -78,6 +82,14 @@ export function TripTable({
         { distance: 0, fare: 0, expense: 0, netProfit: 0 },
       ),
     [calculatedRows],
+  );
+
+  const totalsGrossPerKm = useMemo(
+    () => {
+      const { distance: totalDistance, fare: totalFare } = totals;
+      return roundMoney(safeDivide(totalFare, totalDistance));
+    },
+    [totals],
   );
 
   useEffect(() => {
@@ -263,18 +275,206 @@ export function TripTable({
                   <th className="border-b border-slate-100 px-3 py-2.5 text-right font-semibold">
                     Net Profit ({CURRENCY_SYMBOL})
                   </th>
+                  <th className="border-b border-slate-100 px-3 py-2.5 text-right font-semibold">
+                    Gross / KM
+                  </th>
                   <th className="w-16 border-b border-slate-100 px-4 py-2.5 text-right font-semibold">
                     Action
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {calculatedRows.map(({ row, expense, netProfit, rate }, index) => (
-                  <tr key={row.key} className="group">
-                    <td className="border-b border-slate-100 px-4 py-1.5 text-sm font-medium text-slate-500">
-                      {calculatedRows.length - index}
-                    </td>
-                    <td className="border-b border-slate-100 px-3 py-1.5">
+                {calculatedRows.map(
+                  ({
+                    row,
+                    expense,
+                    netProfit,
+                    grossProfitPerKm,
+                    rate,
+                  }, index) => (
+                    <tr key={row.key} className="group">
+                      <td className="border-b border-slate-100 px-4 py-1.5 text-sm font-medium text-slate-500">
+                        {calculatedRows.length - index}
+                      </td>
+                      <td className="border-b border-slate-100 px-3 py-1.5">
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          enterKeyHint="done"
+                          value={row.distance}
+                          placeholder="0.00"
+                          data-trip-key={row.key}
+                          data-trip-field="distance"
+                          aria-label={`Distance for trip ${index + 1}`}
+                          onChange={(event) =>
+                            onUpdate(row.key, "distance", event.target.value)
+                          }
+                          onBlur={() => {
+                            onBlurRow(row.key);
+                            ignoreNextBlur.current = false;
+                            blurTimeoutRef.current = setTimeout(() => {
+                              if (ignoreNextBlur.current) {
+                                ignoreNextBlur.current = false;
+                                return;
+                              }
+                              const active = document.activeElement as
+                                | HTMLElement
+                                | null;
+                              const isTripInput =
+                                active?.dataset.tripKey &&
+                                active?.dataset.tripField;
+                              if (!isTripInput) {
+                                focusNextInput(row.key, "distance", index);
+                              }
+                            }, 100);
+                          }}
+                          onKeyDown={(event) =>
+                            handleEnter(event, row, index, "distance")
+                          }
+                          className="w-full rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-right text-sm tabular-nums text-slate-800 outline-none transition hover:border-slate-200 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20"
+                        />
+                      </td>
+                      <td className="border-b border-slate-100 px-3 py-1.5">
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          enterKeyHint="done"
+                          value={row.fare}
+                          placeholder="0.00"
+                          data-trip-key={row.key}
+                          data-trip-field="fare"
+                          aria-label={`Fare for trip ${index + 1}`}
+                          onChange={(event) =>
+                            onUpdate(row.key, "fare", event.target.value)
+                          }
+                          onBlur={() => {
+                            onBlurRow(row.key);
+                            ignoreNextBlur.current = false;
+                            blurTimeoutRef.current = setTimeout(() => {
+                              if (ignoreNextBlur.current) {
+                                ignoreNextBlur.current = false;
+                                return;
+                              }
+                              const active = document.activeElement as
+                                | HTMLElement
+                                | null;
+                              const isTripInput =
+                                active?.dataset.tripKey &&
+                                active?.dataset.tripField;
+                              if (!isTripInput) {
+                                focusNextInput(row.key, "fare", index);
+                              }
+                            }, 100);
+                          }}
+                          onKeyDown={(event) =>
+                            handleEnter(event, row, index, "fare")
+                          }
+                          className="w-full rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-right text-sm tabular-nums text-slate-800 outline-none transition hover:border-slate-200 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20"
+                        />
+                      </td>
+                      <td className="border-b border-slate-100 px-3 py-1.5 text-right tabular-nums text-slate-700">
+                        <span className="block">{formatMoney(expense)}</span>
+                        <span className="block text-[11px] text-slate-400">
+                          {formatMoney(rate)}/{DISTANCE_UNIT}
+                        </span>
+                      </td>
+                      <td
+                        className={cn(
+                          "border-b border-slate-100 px-3 py-1.5 text-right text-sm font-semibold tabular-nums",
+                          netProfit < 0 ? "text-rose-600" : "text-emerald-600",
+                        )}
+                      >
+                        {formatMoney(netProfit)}
+                      </td>
+                      <td
+                        className="border-b border-slate-100 px-3 py-1.5 text-right text-sm tabular-nums text-slate-700"
+                      >
+                        {formatProfitPerKm(grossProfitPerKm)}
+                      </td>
+                      <td className="border-b border-slate-100 px-4 py-1.5 text-right">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPendingDelete({
+                              key: row.key,
+                              number: calculatedRows.length - index,
+                            })
+                          }
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 focus:outline-none focus:ring-2 focus:ring-rose-500/30"
+                          aria-label={`Delete trip ${index + 1}`}
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden />
+                        </button>
+                      </td>
+                    </tr>
+                  ),
+                )}
+              </tbody>
+              <tfoot>
+                <tr className="bg-slate-50 text-sm font-semibold text-slate-800">
+                  <td className="px-4 py-3">Total</td>
+                  <td className="px-3 py-3 text-right tabular-nums">
+                    {formatNumber(totals.distance)} {DISTANCE_UNIT}
+                  </td>
+                  <td className="px-3 py-3 text-right tabular-nums">
+                    {formatMoney(totals.fare)}
+                  </td>
+                  <td className="px-3 py-3 text-right tabular-nums">
+                    {formatMoney(totals.expense)}
+                  </td>
+                  <td
+                    className={cn(
+                      "px-3 py-3 text-right tabular-nums",
+                      totals.netProfit < 0
+                        ? "text-rose-600"
+                        : "text-emerald-600",
+                    )}
+                  >
+                    {formatMoney(totals.netProfit)}
+                  </td>
+                  <td className="px-3 py-3 text-right tabular-nums text-slate-700">
+                    {formatProfitPerKm(totalsGrossPerKm)}
+                  </td>
+                  <td />
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <div className="space-y-2 p-4 md:hidden">
+            {calculatedRows.map(
+              ({
+                row,
+                expense,
+                netProfit,
+                grossProfitPerKm,
+                rate,
+              }, index) => (
+                <div
+                  key={row.key}
+                  className="rounded-xl border border-slate-200 bg-white p-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                      Trip {calculatedRows.length - index}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPendingDelete({
+                          key: row.key,
+                          number: calculatedRows.length - index,
+                        })
+                      }
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+                      aria-label={`Delete trip ${index + 1}`}
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden />
+                    </button>
+                  </div>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    <label className="flex flex-col gap-1 text-[11px] font-medium text-slate-500">
+                      Distance ({DISTANCE_UNIT})
                       <input
                         type="text"
                         inputMode="decimal"
@@ -309,10 +509,11 @@ export function TripTable({
                         onKeyDown={(event) =>
                           handleEnter(event, row, index, "distance")
                         }
-                        className="w-full rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-right text-sm tabular-nums text-slate-800 outline-none transition hover:border-slate-200 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20"
+                        className="h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-right text-sm tabular-nums text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                       />
-                    </td>
-                    <td className="border-b border-slate-100 px-3 py-1.5">
+                    </label>
+                    <label className="flex flex-col gap-1 text-[11px] font-medium text-slate-500">
+                      Fare ({CURRENCY_SYMBOL})
                       <input
                         type="text"
                         inputMode="decimal"
@@ -347,188 +548,38 @@ export function TripTable({
                         onKeyDown={(event) =>
                           handleEnter(event, row, index, "fare")
                         }
-                        className="w-full rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-right text-sm tabular-nums text-slate-800 outline-none transition hover:border-slate-200 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20"
+                        className="h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-right text-sm tabular-nums text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                       />
-                    </td>
-                    <td className="border-b border-slate-100 px-3 py-1.5 text-right tabular-nums text-slate-700">
-                      <span className="block">{formatMoney(expense)}</span>
-                      <span className="block text-[11px] text-slate-400">
-                        {formatMoney(rate)}/{DISTANCE_UNIT}
+                    </label>
+                  </div>
+                  <div className="mt-2 flex flex-col gap-1 text-xs sm:flex-row sm:items-center sm:justify-between">
+                    <span className="min-w-0 break-words tabular-nums text-slate-500">
+                      Expense{" "}
+                      <span className="font-medium text-slate-700">
+                        {formatMoney(expense)}
+                      </span>{" "}
+                      <span className="text-slate-400">
+                        ({formatMoney(rate)}/{DISTANCE_UNIT})
                       </span>
-                    </td>
-                    <td
+                    </span>
+                    <span
                       className={cn(
-                        "border-b border-slate-100 px-3 py-1.5 text-right text-sm font-semibold tabular-nums",
+                        "break-words font-semibold tabular-nums",
                         netProfit < 0 ? "text-rose-600" : "text-emerald-600",
                       )}
                     >
-                      {formatMoney(netProfit)}
-                    </td>
-                    <td className="border-b border-slate-100 px-4 py-1.5 text-right">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setPendingDelete({ key: row.key, number: calculatedRows.length - index })
-                        }
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 focus:outline-none focus:ring-2 focus:ring-rose-500/30"
-                        aria-label={`Delete trip ${index + 1}`}
-                      >
-                        <Trash2 className="h-4 w-4" aria-hidden />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr className="bg-slate-50 text-sm font-semibold text-slate-800">
-                  <td className="px-4 py-3">Total</td>
-                  <td className="px-3 py-3 text-right tabular-nums">
-                    {formatNumber(totals.distance)} {DISTANCE_UNIT}
-                  </td>
-                  <td className="px-3 py-3 text-right tabular-nums">
-                    {formatMoney(totals.fare)}
-                  </td>
-                  <td className="px-3 py-3 text-right tabular-nums">
-                    {formatMoney(totals.expense)}
-                  </td>
-                  <td
-                    className={cn(
-                      "px-3 py-3 text-right tabular-nums",
-                      totals.netProfit < 0
-                        ? "text-rose-600"
-                        : "text-emerald-600",
-                    )}
-                  >
-                    {formatMoney(totals.netProfit)}
-                  </td>
-                  <td />
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-
-          <div className="space-y-2 p-4 md:hidden">
-            {calculatedRows.map(({ row, expense, netProfit, rate }, index) => (
-              <div
-                key={row.key}
-                className="rounded-xl border border-slate-200 bg-white p-3"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    Trip {calculatedRows.length - index}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setPendingDelete({ key: row.key, number: calculatedRows.length - index })
-                    }
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
-                    aria-label={`Delete trip ${index + 1}`}
-                  >
-                    <Trash2 className="h-4 w-4" aria-hidden />
-                  </button>
-                </div>
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  <label className="flex flex-col gap-1 text-[11px] font-medium text-slate-500">
-                    Distance ({DISTANCE_UNIT})
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      enterKeyHint="done"
-                      value={row.distance}
-                      placeholder="0.00"
-                      data-trip-key={row.key}
-                      data-trip-field="distance"
-                      aria-label={`Distance for trip ${index + 1}`}
-                      onChange={(event) =>
-                        onUpdate(row.key, "distance", event.target.value)
-                      }
-                      onBlur={() => {
-                        onBlurRow(row.key);
-                        ignoreNextBlur.current = false;
-                        blurTimeoutRef.current = setTimeout(() => {
-                          if (ignoreNextBlur.current) {
-                            ignoreNextBlur.current = false;
-                            return;
-                          }
-                          const active = document.activeElement as
-                            | HTMLElement
-                            | null;
-                          const isTripInput =
-                            active?.dataset.tripKey &&
-                            active?.dataset.tripField;
-                          if (!isTripInput) {
-                            focusNextInput(row.key, "distance", index);
-                          }
-                        }, 100);
-                      }}
-                      onKeyDown={(event) =>
-                        handleEnter(event, row, index, "distance")
-                      }
-                      className="h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-right text-sm tabular-nums text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1 text-[11px] font-medium text-slate-500">
-                    Fare ({CURRENCY_SYMBOL})
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      enterKeyHint="done"
-                      value={row.fare}
-                      placeholder="0.00"
-                      data-trip-key={row.key}
-                      data-trip-field="fare"
-                      aria-label={`Fare for trip ${index + 1}`}
-                      onChange={(event) =>
-                        onUpdate(row.key, "fare", event.target.value)
-                      }
-                      onBlur={() => {
-                        onBlurRow(row.key);
-                        ignoreNextBlur.current = false;
-                        blurTimeoutRef.current = setTimeout(() => {
-                          if (ignoreNextBlur.current) {
-                            ignoreNextBlur.current = false;
-                            return;
-                          }
-                          const active = document.activeElement as
-                            | HTMLElement
-                            | null;
-                          const isTripInput =
-                            active?.dataset.tripKey &&
-                            active?.dataset.tripField;
-                          if (!isTripInput) {
-                            focusNextInput(row.key, "fare", index);
-                          }
-                        }, 100);
-                      }}
-                      onKeyDown={(event) =>
-                        handleEnter(event, row, index, "fare")
-                      }
-                      className="h-10 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-right text-sm tabular-nums text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-                    />
-                  </label>
-                </div>
-                <div className="mt-2 flex flex-col gap-1 text-xs sm:flex-row sm:items-center sm:justify-between">
-                  <span className="min-w-0 break-words tabular-nums text-slate-500">
-                    Expense{" "}
-                    <span className="font-medium text-slate-700">
-                      {formatMoney(expense)}
-                    </span>{" "}
-                    <span className="text-slate-400">
-                      ({formatMoney(rate)}/{DISTANCE_UNIT})
+                      Net {formatMoney(netProfit)}
                     </span>
-                  </span>
-                  <span
-                    className={cn(
-                      "break-words font-semibold tabular-nums",
-                      netProfit < 0 ? "text-rose-600" : "text-emerald-600",
-                    )}
-                  >
-                    Net {formatMoney(netProfit)}
-                  </span>
+                    <span className="text-xs text-slate-500 tabular-nums">
+                      Gross{" "}
+                      <span className="font-medium text-slate-700">
+                        {formatProfitPerKm(grossProfitPerKm)}
+                      </span>
+                    </span>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ),
+            )}
           </div>
         </>
       )}

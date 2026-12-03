@@ -13,6 +13,7 @@ import {
   formatDistance,
   formatMoney,
   formatNumber,
+  formatGrossProfitPerKm,
   formatProfitPerKm,
 } from "@/lib/format";
 import { cn } from "@/lib/cn";
@@ -40,6 +41,12 @@ export function SummaryCards({ summary }: SummaryCardsProps) {
     summary.profitPerKm > 0
       ? "profit"
       : summary.profitPerKm < 0
+        ? "loss"
+        : "default";
+  const grossPerKmTone: CardConfig["tone"] =
+    summary.grossProfitPerKm > 0
+      ? "profit"
+      : summary.grossProfitPerKm < 0
         ? "loss"
         : "default";
 
@@ -81,6 +88,13 @@ export function SummaryCards({ summary }: SummaryCardsProps) {
       hint: "Net profit ÷ KM",
       icon: Receipt,
       tone: perKmTone,
+    },
+    {
+      label: "Gross / KM",
+      value: formatGrossProfitPerKm(summary.grossProfitPerKm),
+      hint: "Fare ÷ KM",
+      icon: Gauge,
+      tone: grossPerKmTone,
     },
   ];
 

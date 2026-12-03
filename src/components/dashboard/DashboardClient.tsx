@@ -212,12 +212,17 @@ export function DashboardClient({
           const rate = row.persisted
             ? (row.expenseRate ?? expenseRate)
             : expenseRate;
-          const { expense, netProfit } = calculateTripFinancials(
+          const { expense, netProfit, grossProfitPerKm } =
+            calculateTripFinancials(distance, fare, rate);
+          return [
+            dailyRows.length - index,
             distance,
             fare,
+            expense,
+            netProfit,
+            grossProfitPerKm,
             rate,
-          );
-          return [dailyRows.length - index, distance, fare, expense, netProfit, rate];
+          ];
         });
 
       const csvRows: (string | number)[][] = [
@@ -230,6 +235,7 @@ export function DashboardClient({
           "Fare (BDT)",
           "Expense (BDT)",
           "Net Profit (BDT)",
+          "Gross / KM (BDT/KM)",
           "Expense Rate (BDT/KM)",
         ],
         ...entries,
@@ -240,10 +246,12 @@ export function DashboardClient({
           summary.totalFare,
           summary.totalExpenses,
           summary.netProfit,
+          summary.grossProfitPerKm,
           "",
         ],
         ["Average KM per Trip", summary.averageKmPerTrip],
         ["Profit per KM", summary.profitPerKm],
+        ["Gross per KM", summary.grossProfitPerKm],
       ];
 
       downloadCsv(`trip-calculator-daily-${selectedDate}.csv`, csvRows);
@@ -259,7 +267,7 @@ export function DashboardClient({
       const entries = monthlyTrips.map((trip) => {
         const nextNumber = (counter.get(trip.trip_date) ?? 0) + 1;
         counter.set(trip.trip_date, nextNumber);
-        const { expense, netProfit } = calculateTripFinancials(
+        const { expense, netProfit, grossProfitPerKm } = calculateTripFinancials(
           trip.distance,
           trip.fare,
           trip.expense_rate,
@@ -271,6 +279,7 @@ export function DashboardClient({
           trip.fare,
           expense,
           netProfit,
+          grossProfitPerKm,
           trip.expense_rate,
         ];
       });
@@ -286,6 +295,7 @@ export function DashboardClient({
           "Fare (BDT)",
           "Expense (BDT)",
           "Net Profit (BDT)",
+          "Gross / KM (BDT/KM)",
           "Expense Rate (BDT/KM)",
         ],
         ...entries,
@@ -297,11 +307,13 @@ export function DashboardClient({
           monthlySummary.totalFare,
           monthlySummary.totalExpenses,
           monthlySummary.netProfit,
+          monthlySummary.grossProfitPerKm,
           "",
         ],
         ["Total Trips", monthlySummary.tripCount],
         ["Average KM per Trip", monthlySummary.averageKmPerTrip],
         ["Profit per KM", monthlySummary.profitPerKm],
+        ["Gross per KM", monthlySummary.grossProfitPerKm],
         [
           "Best Earning Day",
           monthlySummary.bestEarningDay?.date ?? "N/A",
