@@ -2,7 +2,7 @@ export const APP_NAME = "Trip Calculator";
 
 export const DEFAULT_EXPENSE_RATE = 8;
 
-export const FUEL_RATE_PER_KM = 7;
+export const FUEL_RATE_PER_KM = 6.5;
 export const MOBIL_RATE_PER_KM = 0.5;
 export const VARIABLE_EXPENSE_RATE_PER_KM = FUEL_RATE_PER_KM + MOBIL_RATE_PER_KM;
 export const SUBSCRIPTION_PER_DAY = 58.33;
