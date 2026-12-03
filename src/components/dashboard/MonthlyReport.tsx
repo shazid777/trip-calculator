@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Droplets,
   Fuel,
   Gauge,
   Route,
@@ -124,6 +125,21 @@ export function MonthlyReport({
             icon={Fuel}
             label="Total Expenses"
             value={`${CURRENCY_SYMBOL}${formatMoneyValue(summary.totalExpenses)}`}
+          />
+          <MetricTile
+            icon={Droplets}
+            label="Fuel"
+            value={`${CURRENCY_SYMBOL}${formatMoneyValue(summary.totalFuel)}`}
+          />
+          <MetricTile
+            icon={Droplets}
+            label="Mobil"
+            value={`${CURRENCY_SYMBOL}${formatMoneyValue(summary.totalMobil)}`}
+          />
+          <MetricTile
+            icon={Clock}
+            label="Subscription"
+            value={`${CURRENCY_SYMBOL}${formatMoneyValue(summary.totalSubscription)}`}
           />
           <MetricTile
             icon={summary.netProfit < 0 ? TrendingDown : TrendingUp}

@@ -37,12 +37,9 @@ function rowFinancials(row: TripRow, expenseRate: number) {
   const distance = parseAmountInput(row.distance);
   const fare = parseAmountInput(row.fare);
   const rate = row.persisted ? (row.expenseRate ?? expenseRate) : expenseRate;
-  const { expense, netProfit, grossProfitPerKm } = calculateTripFinancials(
-    distance,
-    fare,
-    rate,
-  );
-  return { distance, fare, rate, expense, netProfit, grossProfitPerKm };
+  const { expense, netProfit, grossProfitPerKm, fuelCost, mobilCost } =
+    calculateTripFinancials(distance, fare, rate);
+  return { distance, fare, rate, expense, netProfit, grossProfitPerKm, fuelCost, mobilCost };
 }
 
 export function TripTable({
@@ -290,7 +287,8 @@ export function TripTable({
                     expense,
                     netProfit,
                     grossProfitPerKm,
-                    rate,
+                    fuelCost,
+                    mobilCost,
                   }, index) => (
                     <tr key={row.key} className="group">
                       <td className="border-b border-slate-100 px-4 py-1.5 text-sm font-medium text-slate-500">
@@ -372,12 +370,12 @@ export function TripTable({
                           className="w-full rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-right text-sm tabular-nums text-slate-800 outline-none transition hover:border-slate-200 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20"
                         />
                       </td>
-                      <td className="border-b border-slate-100 px-3 py-1.5 text-right tabular-nums text-slate-700">
-                        <span className="block">{formatMoney(expense)}</span>
-                        <span className="block text-[11px] text-slate-400">
-                          {formatMoney(rate)}/{DISTANCE_UNIT}
-                        </span>
-                      </td>
+                    <td className="border-b border-slate-100 px-3 py-1.5 text-right tabular-nums text-slate-700">
+                      <span className="block">{formatMoney(expense)}</span>
+                      <span className="block text-[11px] text-slate-400">
+                        {formatMoney(fuelCost)} fuel · {formatMoney(mobilCost)} mobil
+                      </span>
+                    </td>
                       <td
                         className={cn(
                           "border-b border-slate-100 px-3 py-1.5 text-right text-sm font-semibold tabular-nums",
@@ -448,7 +446,8 @@ export function TripTable({
                 expense,
                 netProfit,
                 grossProfitPerKm,
-                rate,
+                fuelCost,
+                mobilCost,
               }, index) => (
                 <div
                   key={row.key}
@@ -553,15 +552,15 @@ export function TripTable({
                     </label>
                   </div>
                   <div className="mt-2 flex flex-col gap-1 text-xs sm:flex-row sm:items-center sm:justify-between">
-                    <span className="min-w-0 break-words tabular-nums text-slate-500">
-                      Expense{" "}
-                      <span className="font-medium text-slate-700">
-                        {formatMoney(expense)}
-                      </span>{" "}
-                      <span className="text-slate-400">
-                        ({formatMoney(rate)}/{DISTANCE_UNIT})
-                      </span>
+                  <span className="min-w-0 break-words tabular-nums text-slate-500">
+                    Expense{" "}
+                    <span className="font-medium text-slate-700">
+                      {formatMoney(expense)}
+                    </span>{" "}
+                    <span className="text-slate-400">
+                      {formatMoney(fuelCost)} fuel · {formatMoney(mobilCost)} mobil
                     </span>
+                  </span>
                     <span
                       className={cn(
                         "break-words font-semibold tabular-nums",

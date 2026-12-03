@@ -20,6 +20,7 @@ import { cn } from "@/lib/cn";
 
 interface SummaryCardsProps {
   summary: SummaryMetrics;
+  onExpenseClick?: () => void;
 }
 
 interface CardConfig {
@@ -28,9 +29,11 @@ interface CardConfig {
   hint: string;
   icon: LucideIcon;
   tone?: "default" | "profit" | "loss";
+  clickable?: boolean;
+  onClick?: () => void;
 }
 
-export function SummaryCards({ summary }: SummaryCardsProps) {
+export function SummaryCards({ summary, onExpenseClick }: SummaryCardsProps) {
   const profitTone: CardConfig["tone"] =
     summary.netProfit > 0
       ? "profit"
@@ -72,8 +75,10 @@ export function SummaryCards({ summary }: SummaryCardsProps) {
     {
       label: "Total Expenses",
       value: formatMoney(summary.totalExpenses),
-      hint: "Distance × rate",
+      hint: "Fuel + mobil + subscription",
       icon: Fuel,
+      clickable: true,
+      onClick: onExpenseClick,
     },
     {
       label: "Net Profit",
@@ -101,13 +106,23 @@ export function SummaryCards({ summary }: SummaryCardsProps) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 md:gap-4">
       {cards.map((card) => (
-        <SummaryCard key={card.label} config={card} />
+        <SummaryCard
+          key={card.label}
+          config={card}
+          onClick={card.onClick}
+        />
       ))}
     </div>
   );
 }
 
-function SummaryCard({ config }: { config: CardConfig }) {
+function SummaryCard({
+  config,
+  onClick,
+}: {
+  config: CardConfig;
+  onClick?: () => void;
+}) {
   const Icon = config.icon;
   const toneClass =
     config.tone === "profit"
@@ -121,9 +136,19 @@ function SummaryCard({ config }: { config: CardConfig }) {
       : config.tone === "loss"
         ? "bg-rose-50 text-rose-600"
         : "bg-blue-50 text-blue-600";
+  const isClickable = config.clickable && !!onClick;
 
   return (
-    <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div
+      className={cn(
+        "min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm cursor-pointer transition hover:bg-slate-50",
+        isClickable ? "hover:bg-blue-50" : "",
+      )}
+      onClick={isClickable ? onClick : undefined}
+      role={isClickable ? "button" : undefined}
+      tabIndex={isClickable ? 0 : undefined}
+      aria-label={isClickable ? `View ${config.label} breakdown` : undefined}
+    >
       <div className="flex items-start justify-between gap-2">
         <p className="min-w-0 break-words text-xs font-medium uppercase tracking-wide text-slate-500">
           {config.label}

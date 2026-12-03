@@ -31,6 +31,7 @@ import { SummaryCards } from "./SummaryCards";
 import { TripTable } from "./TripTable";
 import { MonthlyReport } from "./MonthlyReport";
 import { DailyHistory } from "./DailyHistory";
+import { ExpenseBreakdownDialog } from "./ExpenseBreakdownDialog";
 import { cn } from "@/lib/cn";
 
 interface DashboardClientProps {
@@ -56,6 +57,7 @@ export function DashboardClient({
   );
   const [refreshToken, setRefreshToken] = useState(0);
   const [toast, setToast] = useState<ToastState | null>(null);
+  const [expenseBreakdownOpen, setExpenseBreakdownOpen] = useState(false);
 
   const dateEditedRef = useRef(false);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -212,13 +214,20 @@ export function DashboardClient({
           const rate = row.persisted
             ? (row.expenseRate ?? expenseRate)
             : expenseRate;
-          const { expense, netProfit, grossProfitPerKm } =
-            calculateTripFinancials(distance, fare, rate);
+          const {
+            expense,
+            netProfit,
+            grossProfitPerKm,
+            fuelCost,
+            mobilCost,
+          } = calculateTripFinancials(distance, fare, rate);
           return [
             dailyRows.length - index,
             distance,
             fare,
             expense,
+            fuelCost,
+            mobilCost,
             netProfit,
             grossProfitPerKm,
             rate,
@@ -234,6 +243,8 @@ export function DashboardClient({
           "Distance (KM)",
           "Fare (BDT)",
           "Expense (BDT)",
+          "Fuel (BDT)",
+          "Mobil (BDT)",
           "Net Profit (BDT)",
           "Gross / KM (BDT/KM)",
           "Expense Rate (BDT/KM)",
@@ -245,10 +256,13 @@ export function DashboardClient({
           summary.totalDistance,
           summary.totalFare,
           summary.totalExpenses,
+          summary.totalFuel,
+          summary.totalMobil,
           summary.netProfit,
           summary.grossProfitPerKm,
           "",
         ],
+        ["Subscription (BDT)", summary.totalSubscription],
         ["Average KM per Trip", summary.averageKmPerTrip],
         ["Profit per KM", summary.profitPerKm],
         ["Gross per KM", summary.grossProfitPerKm],
@@ -267,7 +281,13 @@ export function DashboardClient({
       const entries = monthlyTrips.map((trip) => {
         const nextNumber = (counter.get(trip.trip_date) ?? 0) + 1;
         counter.set(trip.trip_date, nextNumber);
-        const { expense, netProfit, grossProfitPerKm } = calculateTripFinancials(
+        const {
+          expense,
+          netProfit,
+          grossProfitPerKm,
+          fuelCost,
+          mobilCost,
+        } = calculateTripFinancials(
           trip.distance,
           trip.fare,
           trip.expense_rate,
@@ -278,6 +298,8 @@ export function DashboardClient({
           trip.distance,
           trip.fare,
           expense,
+          fuelCost,
+          mobilCost,
           netProfit,
           grossProfitPerKm,
           trip.expense_rate,
@@ -294,6 +316,8 @@ export function DashboardClient({
           "Distance (KM)",
           "Fare (BDT)",
           "Expense (BDT)",
+          "Fuel (BDT)",
+          "Mobil (BDT)",
           "Net Profit (BDT)",
           "Gross / KM (BDT/KM)",
           "Expense Rate (BDT/KM)",
@@ -306,10 +330,13 @@ export function DashboardClient({
           monthlySummary.totalDistance,
           monthlySummary.totalFare,
           monthlySummary.totalExpenses,
+          monthlySummary.totalFuel,
+          monthlySummary.totalMobil,
           monthlySummary.netProfit,
           monthlySummary.grossProfitPerKm,
           "",
         ],
+        ["Subscription (BDT)", monthlySummary.totalSubscription],
         ["Total Trips", monthlySummary.tripCount],
         ["Average KM per Trip", monthlySummary.averageKmPerTrip],
         ["Profit per KM", monthlySummary.profitPerKm],
@@ -374,7 +401,10 @@ export function DashboardClient({
           </div>
         </section>
 
-        <SummaryCards summary={summary} />
+        <SummaryCards
+          summary={summary}
+          onExpenseClick={() => setExpenseBreakdownOpen(true)}
+        />
 
         <TripTable
           rows={dailyRows}
@@ -415,6 +445,17 @@ export function DashboardClient({
           </div>
         </div>
       </main>
+
+      <ExpenseBreakdownDialog
+        open={expenseBreakdownOpen}
+        onClose={() => setExpenseBreakdownOpen(false)}
+        periodLabel={formatDateLabel(selectedDate)}
+        totalDistance={summary.totalDistance}
+        totalFuel={summary.totalFuel}
+        totalMobil={summary.totalMobil}
+        totalSubscription={summary.totalSubscription}
+        totalExpenses={summary.totalExpenses}
+      />
 
       {toast ? (
         <div

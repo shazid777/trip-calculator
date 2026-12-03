@@ -13,12 +13,16 @@ test("Test Case 1: 5 KM at 150 BDT with 8 BDT/KM", () => {
   const result = calculateTripFinancials(5, 150, 8);
   assert.equal(result.expense, 40);
   assert.equal(result.netProfit, 110);
+  assert.equal(result.fuelCost, 30);
+  assert.equal(result.mobilCost, 2.5);
 });
 
 test("Test Case 2: 10 KM at 250 BDT with 8 BDT/KM", () => {
   const result = calculateTripFinancials(10, 250, 8);
   assert.equal(result.expense, 80);
   assert.equal(result.netProfit, 170);
+  assert.equal(result.fuelCost, 60);
+  assert.equal(result.mobilCost, 5);
 });
 
 test("Test Case 3: daily totals, averages, and profit per KM", () => {
@@ -30,10 +34,13 @@ test("Test Case 3: daily totals, averages, and profit per KM", () => {
   assert.equal(summary.tripCount, 2);
   assert.equal(summary.totalDistance, 15);
   assert.equal(summary.totalFare, 400);
-  assert.equal(summary.totalExpenses, 120);
-  assert.equal(summary.netProfit, 280);
+  assert.equal(summary.totalExpenses, 170);
+  assert.equal(summary.totalFuel, 90);
+  assert.equal(summary.totalMobil, 7.5);
+  assert.equal(summary.totalSubscription, 50);
+  assert.equal(summary.netProfit, 230);
   assert.equal(summary.averageKmPerTrip, 7.5);
-  assert.equal(summary.profitPerKm, 18.67);
+  assert.equal(summary.profitPerKm, 15.33);
   assert.equal(summary.grossProfitPerKm, 26.67);
 });
 
@@ -44,8 +51,8 @@ test("Test Case 4: each trip keeps its own expense-rate snapshot", () => {
   ]);
 
   // 5 * 8 = 40 and 10 * 9 = 90. The old trip is unaffected by the new rate.
-  assert.equal(summary.totalExpenses, 130);
-  assert.equal(summary.netProfit, 270);
+  assert.equal(summary.totalExpenses, 180);
+  assert.equal(summary.netProfit, 220);
   assert.equal(
     calculateTripFinancials(5, 150, 8).expense,
     40,
@@ -64,10 +71,12 @@ test("Division by zero returns 0 instead of NaN or Infinity", () => {
   assert.equal(empty.averageKmPerTrip, 0);
   assert.equal(empty.profitPerKm, 0);
   assert.equal(empty.totalDistance, 0);
+  assert.equal(empty.totalSubscription, 0);
 
   const noDistance = summarizeTrips([{ distance: 0, fare: 50, expense_rate: 8 }]);
   assert.equal(noDistance.profitPerKm, 0);
-  assert.equal(noDistance.netProfit, 50);
+  assert.equal(noDistance.netProfit, 0);
+  assert.equal(noDistance.totalSubscription, 50);
 });
 
 test("Decimal values and money rounding are handled correctly", () => {
@@ -93,6 +102,8 @@ test("Negative or invalid numbers are treated as zero", () => {
   const result = calculateTripFinancials(-5, -100, -8);
   assert.equal(result.expense, 0);
   assert.equal(result.netProfit, 0);
+  assert.equal(result.fuelCost, 0);
+  assert.equal(result.mobilCost, 0);
 });
 
 test("Monthly summary groups days and finds the best earning day", () => {
@@ -106,18 +117,24 @@ test("Monthly summary groups days and finds the best earning day", () => {
 
   assert.equal(monthly.tripCount, 3);
   assert.equal(monthly.totalDistance, 35);
-  assert.equal(monthly.netProfit, 720);
+  assert.equal(monthly.totalFare, 1000);
+  assert.equal(monthly.totalExpenses, 380);
+  assert.equal(monthly.totalFuel, 210);
+  assert.equal(monthly.totalMobil, 17.5);
+  assert.equal(monthly.totalSubscription, 100);
+  assert.equal(monthly.netProfit, 620);
   assert.equal(monthly.days.length, 2);
   assert.deepEqual(
     monthly.days.map((day) => day.date),
     ["2026-01-01", "2026-01-03"],
   );
   assert.equal(monthly.bestEarningDay?.date, "2026-01-03");
-  assert.equal(monthly.bestEarningDay?.netProfit, 440);
+  assert.equal(monthly.bestEarningDay?.netProfit, 390);
 
   const grouped = groupTripsByDate(trips);
   assert.equal(grouped[0].tripCount, 2);
-  assert.equal(grouped[0].netProfit, 280);
+  assert.equal(grouped[0].netProfit, 230);
+  assert.equal(grouped[0].totalSubscription, 50);
 });
 
 test("Monthly report with no trips is safe", () => {
@@ -125,4 +142,5 @@ test("Monthly report with no trips is safe", () => {
   assert.equal(monthly.bestEarningDay, null);
   assert.equal(monthly.days.length, 0);
   assert.equal(monthly.netProfit, 0);
+  assert.equal(monthly.totalSubscription, 0);
 });
