@@ -183,6 +183,19 @@ The UI, auth, RLS, and cloud-sync flows require a real Supabase project. They ar
 4. Deploy. Vercel auto-detects Next.js.
 5. Add the production callback URL (`https://<your-app>.vercel.app/auth/callback`) to Supabase **Redirect URLs** and set the Supabase **Site URL** to your production domain.
 
+## Deploy to Netlify
+
+1. Push this repository to GitHub.
+2. Import the project into Netlify (Add new site → Import an existing project → GitHub).
+3. Netlify auto-detects Next.js and uses the `netlify.toml` build settings (`npm run build`, publish `.next`).
+4. Add the environment variables in **Netlify → Site settings → Environment variables**:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `NEXT_PUBLIC_SITE_URL` (your Netlify production URL)
+   - `NEXT_PUBLIC_SUPPORT_EMAIL` (optional)
+5. Deploy.
+6. Add the production callback URL (`https://<your-app>.netlify.app/auth/callback`) to Supabase **Redirect URLs** and set the Supabase **Site URL** to your Netlify production domain.
+
 No other secrets are required. Do not add the Supabase service role / secret key.
 
 ## Production checklist
