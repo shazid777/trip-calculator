@@ -10,12 +10,14 @@ import { useDailyTrips } from "@/hooks/useDailyTrips";
 import { useMonthlyTrips } from "@/hooks/useMonthlyTrips";
 import { useExpenseRate } from "@/hooks/useExpenseRate";
 import {
-  calculateTripFinancials,
   applyDec5FuelAdjustment,
+  applyDec5FuelAdjustmentToMonthly,
+  calculateTripFinancials,
   summarizeMonth,
   summarizeTrips,
 } from "@/lib/calculations";
 import { parseAmountInput } from "@/lib/numbers";
+import { DEC5_ADJUSTMENT_DATE } from "@/lib/constants";
 import { downloadCsv } from "@/lib/csv";
 import {
   formatDateLabel,
@@ -179,10 +181,16 @@ export function DashboardClient({
     return result;
   }, [dailyRows, expenseRate, selectedDate]);
 
-  const monthlySummary = useMemo(
-    () => summarizeMonth(monthlyTrips),
-    [monthlyTrips],
-  );
+  const monthlySummary = useMemo(() => {
+    let result = summarizeMonth(monthlyTrips);
+    if (
+      reportMonth.start <= DEC5_ADJUSTMENT_DATE &&
+      DEC5_ADJUSTMENT_DATE <= reportMonth.end
+    ) {
+      result = applyDec5FuelAdjustmentToMonthly(result);
+    }
+    return result;
+  }, [monthlyTrips, reportMonth.start, reportMonth.end]);
 
   const handleDateChange = useCallback(
     (nextDate: string) => {

@@ -217,3 +217,78 @@ export function applyDec5FuelAdjustment(
     netProfit: adjustedNetProfit,
   };
 }
+
+export function applyDec5FuelAdjustmentToMonthly(
+  summary: MonthlySummary
+): MonthlySummary {
+  const dec5Index = summary.days.findIndex(
+    (day) => day.date === DEC5_ADJUSTMENT_DATE
+  );
+  if (dec5Index === -1) {
+    return summary;
+  }
+
+  const adjustedDays = [...summary.days];
+  const dec5Day = adjustedDays[dec5Index];
+  adjustedDays[dec5Index] = {
+    ...dec5Day,
+    totalFuel: roundMoney(dec5Day.totalFuel - DEC5_FUEL_ADJUSTMENT),
+    totalExpenses: roundMoney(dec5Day.totalExpenses - DEC5_FUEL_ADJUSTMENT),
+    netProfit: roundMoney(dec5Day.netProfit + DEC5_FUEL_ADJUSTMENT),
+  };
+
+  const aggregate = adjustedDays.reduce<SummaryMetrics>(
+    (accumulator, day) => ({
+      tripCount: accumulator.tripCount + day.tripCount,
+      totalDistance: accumulator.totalDistance + day.totalDistance,
+      totalFare: accumulator.totalFare + day.totalFare,
+      totalExpenses: accumulator.totalExpenses + day.totalExpenses,
+      totalFuel: accumulator.totalFuel + day.totalFuel,
+      totalMobil: accumulator.totalMobil + day.totalMobil,
+      totalSubscription: accumulator.totalSubscription + day.totalSubscription,
+      averageKmPerTrip: 0,
+      netProfit: accumulator.netProfit + day.netProfit,
+      grossProfitPerKm: 0,
+      profitPerKm: 0,
+    }),
+    {
+      tripCount: 0,
+      totalDistance: 0,
+      totalFare: 0,
+      totalExpenses: 0,
+      totalFuel: 0,
+      totalMobil: 0,
+      totalSubscription: 0,
+      averageKmPerTrip: 0,
+      netProfit: 0,
+      grossProfitPerKm: 0,
+      profitPerKm: 0,
+    }
+  );
+
+  aggregate.averageKmPerTrip = roundDistance(
+    safeDivide(aggregate.totalDistance, aggregate.tripCount)
+  );
+  aggregate.grossProfitPerKm = roundMoney(
+    safeDivide(aggregate.totalFare, aggregate.totalDistance)
+  );
+  aggregate.profitPerKm = roundMoney(
+    safeDivide(aggregate.netProfit, aggregate.totalDistance)
+  );
+
+  const bestEarningDay = adjustedDays.reduce<DailyHistoryRow | null>(
+    (best, day) => {
+      if (!best || day.netProfit > best.netProfit) {
+        return day;
+      }
+      return best;
+    },
+    null
+  );
+
+  return {
+    ...aggregate,
+    bestEarningDay,
+    days: adjustedDays,
+  };
+}
