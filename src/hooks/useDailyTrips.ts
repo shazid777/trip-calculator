@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
-import type { Trip } from "@/lib/types";
+import type { Trip, TripInsert } from "@/lib/types";
 import {
   deleteTripRecord,
   fetchTripsForDate,
@@ -15,6 +15,16 @@ import {
   parseAmountInput,
   sanitizeAmountInput,
 } from "@/lib/numbers";
+import {
+  addPendingDeletion,
+  enqueueSyncTrip,
+  getCachedTrips,
+  getPendingDeletions,
+  getSyncQueue,
+  removeFromSyncQueue,
+  removePendingDeletion,
+  setCachedTrips,
+} from "@/lib/localCache";
 
 export type SaveState = "idle" | "saving" | "saved" | "error";
 
@@ -34,6 +44,7 @@ interface UseDailyTripsArgs {
   userId: string;
   date: string;
   expenseRate: number;
+  isOnline: boolean;
   onChanged?: () => void;
   onError?: (message: string) => void;
 }
@@ -65,6 +76,7 @@ export function useDailyTrips({
   userId,
   date,
   expenseRate,
+  isOnline,
   onChanged,
   onError,
 }: UseDailyTripsArgs) {
@@ -79,6 +91,7 @@ export function useDailyTrips({
   const clientRef = useRef<SupabaseClient<Database> | null>(client);
   const userIdRef = useRef(userId);
   const rateRef = useRef(expenseRate);
+  const isOnlineRef = useRef(isOnline);
   const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(
     new Map(),
   );
@@ -92,9 +105,10 @@ export function useDailyTrips({
     clientRef.current = client;
     userIdRef.current = userId;
     rateRef.current = expenseRate;
+    isOnlineRef.current = isOnline;
     onChangedRef.current = onChanged;
     onErrorRef.current = onError;
-  }, [client, userId, expenseRate, onChanged, onError]);
+  }, [client, userId, expenseRate, isOnline, onChanged, onError]);
 
   const setRowsSync = useCallback(
     (updater: (previous: TripRow[]) => TripRow[]) => {
@@ -134,6 +148,62 @@ export function useDailyTrips({
       const usedRate = row.persisted
         ? (row.expenseRate ?? rateRef.current)
         : rateRef.current;
+
+      const isOffline = !isOnlineRef.current;
+
+      if (isOffline) {
+        const tripInsert: TripInsert = {
+          id: row.key,
+          user_id: userIdRef.current,
+          trip_date: row.date,
+          distance,
+          fare,
+          expense_rate: usedRate,
+        };
+
+        enqueueSyncTrip(tripInsert);
+
+        const cached = getCachedTrips(userIdRef.current, row.date) ?? [];
+        const existingIndex = cached.findIndex((t) => t.id === row.key);
+        const tripToStore: Trip = {
+          id: row.key,
+          user_id: userIdRef.current,
+          trip_date: row.date,
+          distance,
+          fare,
+          expense_rate: usedRate,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        };
+        const updatedCache =
+          existingIndex !== -1
+            ? cached.map((t, i) => (i === existingIndex ? tripToStore : t))
+            : [...cached, tripToStore];
+        setCachedTrips(userIdRef.current, row.date, updatedCache);
+
+        setRowsSync((previous) =>
+          previous.map((item) =>
+            item.key === key &&
+            item.distance === row.distance &&
+            item.fare === row.fare
+              ? { ...item, dirty: false, persisted: true }
+              : item,
+          ),
+        );
+
+        onChangedRef.current?.();
+
+        inflightRef.current = Math.max(0, inflightRef.current - 1);
+        if (
+          mountedRef.current &&
+          inflightRef.current === 0 &&
+          timersRef.current.size === 0
+        ) {
+          setSaveState("saved");
+          setLastSavedAt(Date.now());
+        }
+        return;
+      }
 
       inflightRef.current += 1;
       if (mountedRef.current) {
@@ -182,6 +252,30 @@ export function useDailyTrips({
               : item,
           ),
         );
+
+        const updatedCached = getCachedTrips(userIdRef.current, row.date);
+        if (updatedCached) {
+          const existingIndex = updatedCached.findIndex(
+            (t) => t.id === row.key,
+          );
+          const tripToStore: Trip = {
+            id: row.key,
+            user_id: userIdRef.current,
+            trip_date: row.date,
+            distance,
+            fare,
+            expense_rate: usedRate,
+            created_at: row.createdAt,
+            updated_at: new Date().toISOString(),
+          };
+          const finalCache =
+            existingIndex !== -1
+              ? updatedCached.map((t, i) =>
+                  i === existingIndex ? tripToStore : t
+                )
+              : [...updatedCached, tripToStore];
+          setCachedTrips(userIdRef.current, row.date, finalCache);
+        }
 
         onChangedRef.current?.();
       } catch (error) {
@@ -261,7 +355,16 @@ export function useDailyTrips({
     rowsRef.current = [];
     setRows([]);
 
-    fetchTripsForDate(client, userId, date)
+    const cached = getCachedTrips(userIdRef.current, date);
+    if (cached && !isOnlineRef.current) {
+      const next = cached.map(tripToRow);
+      rowsRef.current = next;
+      setRows(next);
+      setLoading(false);
+      return;
+    }
+
+    fetchTripsForDate(client, userIdRef.current, date)
       .then((data) => {
         if (cancelled) {
           return;
@@ -269,22 +372,31 @@ export function useDailyTrips({
         const next = data.map(tripToRow);
         rowsRef.current = next;
         setRows(next);
+        setCachedTrips(userIdRef.current, date, data);
         setLoading(false);
       })
       .catch((error: unknown) => {
         if (cancelled) {
           return;
         }
-        setLoadError(
-          errorMessage(error, "Unable to load trips for this date."),
-        );
-        setLoading(false);
+        const fallback = getCachedTrips(userIdRef.current, date);
+        if (fallback) {
+          const next = fallback.map(tripToRow);
+          rowsRef.current = next;
+          setRows(next);
+          setLoading(false);
+        } else {
+          setLoadError(
+            errorMessage(error, "Unable to load trips for this date."),
+          );
+          setLoading(false);
+        }
       });
 
     return () => {
       cancelled = true;
     };
-  }, [client, userId, date, reloadToken]);
+  }, [client, userId, date, reloadToken, isOnline]);
 
   const reload = useCallback(() => {
     setReloadToken((token) => token + 1);
@@ -342,6 +454,26 @@ export function useDailyTrips({
         if (!client) {
           return;
         }
+
+        const isOffline = !isOnlineRef.current;
+
+        if (isOffline) {
+          addPendingDeletion(key);
+
+          const cached = getCachedTrips(userIdRef.current, row.date) ?? [];
+          const updatedCache = cached.filter((t) => t.id !== key);
+          setCachedTrips(userIdRef.current, row.date, updatedCache);
+
+          setRowsSync((previous) => previous.filter((item) => item.key !== key));
+
+          if (mountedRef.current) {
+            setSaveState("saved");
+            setLastSavedAt(Date.now());
+          }
+          onChangedRef.current?.();
+          return;
+        }
+
         try {
           if (mountedRef.current) {
             setSaveState("saving");
@@ -392,6 +524,45 @@ export function useDailyTrips({
 
     await Promise.allSettled(pending);
   }, [enqueueSave]);
+
+  useEffect(() => {
+    if (!client || !isOnline) {
+      return;
+    }
+
+    let cancelled = false;
+
+    const syncPending = async () => {
+      const queue = getSyncQueue();
+      const deletions = getPendingDeletions();
+
+      for (const trip of queue) {
+        if (cancelled) break;
+        try {
+          await insertTrip(client, trip);
+          removeFromSyncQueue(trip.id);
+        } catch {
+          // Will retry on next online event.
+        }
+      }
+
+      for (const id of deletions) {
+        if (cancelled) break;
+        try {
+          await deleteTripRecord(client, userIdRef.current, id);
+          removePendingDeletion(id);
+        } catch {
+          // Will retry on next online event.
+        }
+      }
+    };
+
+    void syncPending();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [client, isOnline]);
 
   useEffect(() => {
     const handlePageHide = () => {

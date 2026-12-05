@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { AlertCircle, CheckCircle2, X } from "lucide-react";
+import { AlertCircle, CheckCircle2, CloudOff, X } from "lucide-react";
 import type { Database } from "@/lib/supabase/database.types";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useDailyTrips } from "@/hooks/useDailyTrips";
 import { useMonthlyTrips } from "@/hooks/useMonthlyTrips";
 import { useExpenseRate } from "@/hooks/useExpenseRate";
+import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import {
   applyDec5FuelAdjustment,
   applyDec5FuelAdjustmentToMonthly,
@@ -62,10 +63,30 @@ export function DashboardClient({
   const [toast, setToast] = useState<ToastState | null>(null);
   const [expenseBreakdownOpen, setExpenseBreakdownOpen] = useState(false);
 
+  const { isOnline } = useOnlineStatus();
+
   const dateEditedRef = useRef(false);
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const swRegisteredRef = useRef(false);
 
   const { expenseRate, setExpenseRate } = useExpenseRate();
+
+  useEffect(() => {
+    if (swRegisteredRef.current || typeof window === "undefined") {
+      return;
+    }
+    swRegisteredRef.current = true;
+    navigator.serviceWorker
+      .register("/sw.js")
+      .then((registration) => {
+        if (registration.waiting) {
+          registration.waiting.postMessage("skipWaiting");
+        }
+      })
+      .catch(() => {
+        // Service worker registration failed; app still works without it.
+      });
+  }, []);
 
   useEffect(() => {
     try {
@@ -136,6 +157,7 @@ export function DashboardClient({
     userId,
     date: selectedDate,
     expenseRate,
+    isOnline,
     onChanged: scheduleMonthlyRefresh,
     onError: showError,
   });
@@ -159,6 +181,7 @@ export function DashboardClient({
     start: reportMonth.start,
     end: reportMonth.end,
     refreshToken,
+    isOnline,
   });
 
   const summary = useMemo(() => {
@@ -382,6 +405,20 @@ export function DashboardClient({
         onRetry={retrySave}
         onBeforeSignOut={flushDaily}
       />
+
+      {!isOnline && (
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 mb-4">
+            <div className="flex items-center gap-2">
+              <CloudOff className="h-4 w-4 text-amber-600" aria-hidden />
+              <span className="text-sm font-medium text-amber-800">
+                You are offline. Trips are saved locally and will sync when you
+                reconnect.
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
 
       <main className="mx-auto max-w-7xl space-y-4 px-4 py-5 sm:px-6 sm:py-6">
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
