@@ -46,6 +46,8 @@ export const viewport: Viewport = {
   themeColor: "#2563eb",
 };
 
+export const manifest = "/manifest.json";
+
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
