@@ -11,6 +11,7 @@ import { useMonthlyTrips } from "@/hooks/useMonthlyTrips";
 import { useExpenseRate } from "@/hooks/useExpenseRate";
 import {
   calculateTripFinancials,
+  applyDec5FuelAdjustment,
   summarizeMonth,
   summarizeTrips,
 } from "@/lib/calculations";
@@ -173,8 +174,10 @@ export function DashboardClient({
           ? (row.expenseRate ?? expenseRate)
           : expenseRate,
       }));
-    return summarizeTrips(calculable);
-  }, [dailyRows, expenseRate]);
+    let result = summarizeTrips(calculable);
+    result = applyDec5FuelAdjustment(result, selectedDate);
+    return result;
+  }, [dailyRows, expenseRate, selectedDate]);
 
   const monthlySummary = useMemo(
     () => summarizeMonth(monthlyTrips),
@@ -446,6 +449,7 @@ export function DashboardClient({
         open={expenseBreakdownOpen}
         onClose={() => setExpenseBreakdownOpen(false)}
         periodLabel={formatDateLabel(selectedDate)}
+        selectedDate={selectedDate}
         totalDistance={summary.totalDistance}
         totalFuel={summary.totalFuel}
         totalMobil={summary.totalMobil}

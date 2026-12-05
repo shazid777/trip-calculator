@@ -7,6 +7,8 @@ import type {
   TripFinancials,
 } from "./types";
 import {
+  DEC5_ADJUSTMENT_DATE,
+  DEC5_FUEL_ADJUSTMENT,
   FUEL_RATE_PER_KM,
   MOBIL_RATE_PER_KM,
   SUBSCRIPTION_PER_KM,
@@ -189,5 +191,29 @@ export function summarizeMonth(trips: DatedCalculableTrip[]): MonthlySummary {
     ...metrics,
     bestEarningDay,
     days,
+  };
+}
+
+export function applyDec5FuelAdjustment(
+  summary: SummaryMetrics,
+  date: string
+): SummaryMetrics {
+  if (date !== DEC5_ADJUSTMENT_DATE) {
+    return summary;
+  }
+  const adjustedFuel = roundMoney(
+    summary.totalFuel - DEC5_FUEL_ADJUSTMENT
+  );
+  const adjustedExpenses = roundMoney(
+    summary.totalExpenses - DEC5_FUEL_ADJUSTMENT
+  );
+  const adjustedNetProfit = roundMoney(
+    summary.netProfit + DEC5_FUEL_ADJUSTMENT
+  );
+  return {
+    ...summary,
+    totalFuel: adjustedFuel,
+    totalExpenses: adjustedExpenses,
+    netProfit: adjustedNetProfit,
   };
 }

@@ -6,7 +6,14 @@ import {
   formatMoney,
   formatMoneyValue,
 } from "@/lib/format";
-import { DISTANCE_UNIT, FUEL_RATE_PER_KM, MOBIL_RATE_PER_KM, SUBSCRIPTION_PER_KM } from "@/lib/constants";
+import {
+  DISTANCE_UNIT,
+  DEC5_ADJUSTMENT_DATE,
+  DEC5_FUEL_ADJUSTMENT,
+  FUEL_RATE_PER_KM,
+  MOBIL_RATE_PER_KM,
+  SUBSCRIPTION_PER_KM,
+} from "@/lib/constants";
 
 interface ExpenseBreakdownDialogProps {
   open: boolean;
@@ -16,6 +23,7 @@ interface ExpenseBreakdownDialogProps {
   totalSubscription: number;
   totalExpenses: number;
   periodLabel: string;
+  selectedDate: string;
   onClose: () => void;
 }
 
@@ -27,6 +35,7 @@ export function ExpenseBreakdownDialog({
   totalSubscription,
   totalExpenses,
   periodLabel,
+  selectedDate,
   onClose,
 }: ExpenseBreakdownDialogProps) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -150,6 +159,14 @@ export function ExpenseBreakdownDialog({
               <span>Total expenses</span>
               <span className="tabular-nums">{formatMoney(totalExpenses)}</span>
             </div>
+            {selectedDate === DEC5_ADJUSTMENT_DATE ? (
+              <div className="mt-2 flex items-baseline justify-between gap-2 text-xs text-slate-500">
+                <span>Previous addition (fuel)</span>
+                <span className="tabular-nums">
+                  -{formatMoneyValue(DEC5_FUEL_ADJUSTMENT)}
+                </span>
+              </div>
+            ) : null}
           </div>
         </div>
 
