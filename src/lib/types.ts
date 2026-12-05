@@ -24,6 +24,7 @@ export interface TripFinancials {
   grossProfitPerKm: number;
   fuelCost: number;
   mobilCost: number;
+  subscriptionCost: number;
 }
 
 export interface SummaryMetrics {

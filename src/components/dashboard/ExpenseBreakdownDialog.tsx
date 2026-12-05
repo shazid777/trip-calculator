@@ -6,7 +6,7 @@ import {
   formatMoney,
   formatMoneyValue,
 } from "@/lib/format";
-import { DISTANCE_UNIT, FUEL_RATE_PER_KM, MOBIL_RATE_PER_KM, SUBSCRIPTION_PER_DAY } from "@/lib/constants";
+import { DISTANCE_UNIT, FUEL_RATE_PER_KM, MOBIL_RATE_PER_KM, SUBSCRIPTION_PER_KM } from "@/lib/constants";
 
 interface ExpenseBreakdownDialogProps {
   open: boolean;
@@ -141,8 +141,8 @@ export function ExpenseBreakdownDialog({
           <BreakdownRow
             icon={Clock}
             label="Uber subscription"
-            rate={`${formatMoneyValue(SUBSCRIPTION_PER_DAY)}/day`}
-            distance={0}
+            rate={`${formatMoneyValue(SUBSCRIPTION_PER_KM)}/${DISTANCE_UNIT}`}
+            distance={totalDistance}
             amount={totalSubscription}
           />
           <div className="border-t border-slate-200 pt-3">

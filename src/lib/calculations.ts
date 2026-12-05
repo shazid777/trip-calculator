@@ -9,7 +9,7 @@ import type {
 import {
   FUEL_RATE_PER_KM,
   MOBIL_RATE_PER_KM,
-  SUBSCRIPTION_PER_DAY,
+  SUBSCRIPTION_PER_KM,
 } from "./constants.ts";
 
 export function toSafeNumber(value: unknown): number {
@@ -52,10 +52,11 @@ export function calculateTripFinancials(
   const safeFare = toSafeNumber(fare);
   const fuelCost = roundMoney(safeDistance * FUEL_RATE_PER_KM);
   const mobilCost = roundMoney(safeDistance * MOBIL_RATE_PER_KM);
-  const expense = roundMoney(fuelCost + mobilCost);
+  const subscriptionCost = roundMoney(safeDistance * SUBSCRIPTION_PER_KM);
+  const expense = roundMoney(fuelCost + mobilCost + subscriptionCost);
   const netProfit = roundMoney(safeFare - expense);
   const grossProfitPerKm = roundMoney(safeDivide(safeFare, safeDistance));
-  return { expense, netProfit, grossProfitPerKm, fuelCost, mobilCost };
+  return { expense, netProfit, grossProfitPerKm, fuelCost, mobilCost, subscriptionCost };
 }
 
 export function summarizeTrips(trips: CalculableTrip[]): SummaryMetrics {
@@ -64,6 +65,7 @@ export function summarizeTrips(trips: CalculableTrip[]): SummaryMetrics {
   let totalExpenses = 0;
   let totalFuel = 0;
   let totalMobil = 0;
+  let totalSubscription = 0;
 
   for (const trip of trips) {
     const financials = calculateTripFinancials(
@@ -75,11 +77,11 @@ export function summarizeTrips(trips: CalculableTrip[]): SummaryMetrics {
     totalExpenses += financials.expense;
     totalFuel += financials.fuelCost;
     totalMobil += financials.mobilCost;
+    totalSubscription += financials.subscriptionCost;
   }
 
   const tripCount = trips.length;
-  const totalSubscription = tripCount > 0 ? SUBSCRIPTION_PER_DAY : 0;
-  const netProfit = roundMoney(totalFare - totalExpenses - totalSubscription);
+  const netProfit = roundMoney(totalFare - totalExpenses);
   const roundedDistance = roundDistance(totalDistance);
   const roundedFare = roundMoney(totalFare);
 
@@ -88,7 +90,7 @@ export function summarizeTrips(trips: CalculableTrip[]): SummaryMetrics {
     totalDistance: roundedDistance,
     averageKmPerTrip: roundDistance(safeDivide(roundedDistance, tripCount)),
     totalFare: roundedFare,
-    totalExpenses: roundMoney(totalExpenses + totalSubscription),
+    totalExpenses: roundMoney(totalExpenses),
     totalFuel: roundMoney(totalFuel),
     totalMobil: roundMoney(totalMobil),
     totalSubscription: roundMoney(totalSubscription),

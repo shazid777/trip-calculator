@@ -13,16 +13,18 @@ test("Test Case 1: 5 KM at 150 BDT with 8 BDT/KM", () => {
   const result = calculateTripFinancials(5, 150);
   assert.equal(result.expense, 35);
   assert.equal(result.netProfit, 115);
-  assert.equal(result.fuelCost, 32.5);
+  assert.equal(result.fuelCost, 30);
   assert.equal(result.mobilCost, 2.5);
+  assert.equal(result.subscriptionCost, 2.5);
 });
 
 test("Test Case 2: 10 KM at 250 BDT with 8 BDT/KM", () => {
   const result = calculateTripFinancials(10, 250);
   assert.equal(result.expense, 70);
   assert.equal(result.netProfit, 180);
-  assert.equal(result.fuelCost, 65);
+  assert.equal(result.fuelCost, 60);
   assert.equal(result.mobilCost, 5);
+  assert.equal(result.subscriptionCost, 5);
 });
 
 test("Test Case 3: daily totals, averages, and profit per KM", () => {
@@ -34,13 +36,13 @@ test("Test Case 3: daily totals, averages, and profit per KM", () => {
   assert.equal(summary.tripCount, 2);
   assert.equal(summary.totalDistance, 15);
   assert.equal(summary.totalFare, 400);
-  assert.equal(summary.totalExpenses, 163.33);
-  assert.equal(summary.totalFuel, 97.5);
+  assert.equal(summary.totalExpenses, 105);
+  assert.equal(summary.totalFuel, 90);
   assert.equal(summary.totalMobil, 7.5);
-  assert.equal(summary.totalSubscription, 58.33);
-  assert.equal(summary.netProfit, 236.67);
+  assert.equal(summary.totalSubscription, 7.5);
+  assert.equal(summary.netProfit, 295);
   assert.equal(summary.averageKmPerTrip, 7.5);
-  assert.equal(summary.profitPerKm, 15.78);
+  assert.equal(summary.profitPerKm, 19.67);
   assert.equal(summary.grossProfitPerKm, 26.67);
 });
 
@@ -50,8 +52,9 @@ test("Test Case 4: each trip keeps its own expense-rate snapshot", () => {
     { distance: 10, fare: 250, expense_rate: 9 },
   ]);
 
-  assert.equal(summary.totalExpenses, 163.33);
-  assert.equal(summary.netProfit, 236.67);
+  assert.equal(summary.totalExpenses, 105);
+  assert.equal(summary.netProfit, 295);
+  assert.equal(summary.totalSubscription, 7.5);
   assert.equal(
     calculateTripFinancials(5, 150).expense,
     35,
@@ -74,8 +77,8 @@ test("Division by zero returns 0 instead of NaN or Infinity", () => {
 
   const noDistance = summarizeTrips([{ distance: 0, fare: 50, expense_rate: 8 }]);
   assert.equal(noDistance.profitPerKm, 0);
-  assert.equal(noDistance.netProfit, -8.33);
-  assert.equal(noDistance.totalSubscription, 58.33);
+  assert.equal(noDistance.netProfit, 50);
+  assert.equal(noDistance.totalSubscription, 0);
 });
 
 test("Decimal values and money rounding are handled correctly", () => {
@@ -114,23 +117,23 @@ test("Monthly summary groups days and finds the best earning day", () => {
   assert.equal(monthly.tripCount, 3);
   assert.equal(monthly.totalDistance, 35);
   assert.equal(monthly.totalFare, 1000);
-  assert.equal(monthly.totalExpenses, 361.66);
-  assert.equal(monthly.totalFuel, 227.5);
+  assert.equal(monthly.totalExpenses, 245);
+  assert.equal(monthly.totalFuel, 210);
   assert.equal(monthly.totalMobil, 17.5);
-  assert.equal(monthly.totalSubscription, 116.66);
-  assert.equal(monthly.netProfit, 638.34);
+  assert.equal(monthly.totalSubscription, 17.5);
+  assert.equal(monthly.netProfit, 755);
   assert.equal(monthly.days.length, 2);
   assert.deepEqual(
     monthly.days.map((day) => day.date),
     ["2026-01-01", "2026-01-03"],
   );
   assert.equal(monthly.bestEarningDay?.date, "2026-01-03");
-  assert.equal(monthly.bestEarningDay?.netProfit, 401.67);
+  assert.equal(monthly.bestEarningDay?.netProfit, 460);
 
   const grouped = groupTripsByDate(trips);
   assert.equal(grouped[0].tripCount, 2);
-  assert.equal(grouped[0].netProfit, 236.67);
-  assert.equal(grouped[0].totalSubscription, 58.33);
+  assert.equal(grouped[0].netProfit, 295);
+  assert.equal(grouped[0].totalSubscription, 7.5);
 });
 
 test("Monthly report with no trips is safe", () => {
