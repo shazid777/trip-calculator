@@ -10,6 +10,8 @@ import {
   DISTANCE_UNIT,
   DEC5_ADJUSTMENT_DATE,
   DEC5_FUEL_ADJUSTMENT,
+  DEC6_ADJUSTMENT_DATE,
+  DEC6_FUEL_ADJUSTMENT,
   FUEL_RATE_PER_KM,
   MOBIL_RATE_PER_KM,
   SUBSCRIPTION_PER_KM,
@@ -164,6 +166,14 @@ export function ExpenseBreakdownDialog({
                 <span>Previous addition (fuel)</span>
                 <span className="tabular-nums">
                   -{formatMoneyValue(DEC5_FUEL_ADJUSTMENT)}
+                </span>
+              </div>
+            ) : null}
+            {selectedDate === DEC6_ADJUSTMENT_DATE ? (
+              <div className="mt-2 flex items-baseline justify-between gap-2 text-xs text-slate-500">
+                <span>Previous fuel carry forward</span>
+                <span className="tabular-nums">
+                  -{formatMoneyValue(DEC6_FUEL_ADJUSTMENT)}
                 </span>
               </div>
             ) : null}

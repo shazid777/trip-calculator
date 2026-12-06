@@ -13,12 +13,14 @@ import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import {
   applyDec5FuelAdjustment,
   applyDec5FuelAdjustmentToMonthly,
+  applyDec6FuelAdjustment,
+  applyDec6FuelAdjustmentToMonthly,
   calculateTripFinancials,
   summarizeMonth,
   summarizeTrips,
 } from "@/lib/calculations";
 import { parseAmountInput } from "@/lib/numbers";
-import { DEC5_ADJUSTMENT_DATE } from "@/lib/constants";
+import { DEC5_ADJUSTMENT_DATE, DEC6_ADJUSTMENT_DATE } from "@/lib/constants";
 import { downloadCsv } from "@/lib/csv";
 import {
   formatDateLabel,
@@ -201,6 +203,7 @@ export function DashboardClient({
       }));
     let result = summarizeTrips(calculable);
     result = applyDec5FuelAdjustment(result, selectedDate);
+    result = applyDec6FuelAdjustment(result, selectedDate);
     return result;
   }, [dailyRows, expenseRate, selectedDate]);
 
@@ -211,6 +214,12 @@ export function DashboardClient({
       DEC5_ADJUSTMENT_DATE <= reportMonth.end
     ) {
       result = applyDec5FuelAdjustmentToMonthly(result);
+    }
+    if (
+      reportMonth.start <= DEC6_ADJUSTMENT_DATE &&
+      DEC6_ADJUSTMENT_DATE <= reportMonth.end
+    ) {
+      result = applyDec6FuelAdjustmentToMonthly(result);
     }
     return result;
   }, [monthlyTrips, reportMonth.start, reportMonth.end]);

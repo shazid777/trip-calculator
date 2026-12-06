@@ -63,6 +63,6 @@ All changes committed and pushed to `origin/main`. Vercel auto-deploys on push.
 
 ## Key Context for Next Session
 - Expense is now per-km: fuel 6 + mobil 0.5 + subscription 0.5 = 7tk/KM.
-- Dec 5 has a special ৳140 fuel credit (deducted from expenses, added to net profit).
+- Dec 5 has a special ৳140 fuel credit (deducted from expenses, added to net profit); Dec 6 has a ৳145 previous-fuel carry-forward credit.
 - Offline mode is active: service worker + localStorage cache + sync queue.
 - Supabase credentials are in `.env.local` (do not commit).
