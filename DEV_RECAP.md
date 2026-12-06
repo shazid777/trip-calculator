@@ -44,6 +44,16 @@ Production-ready ride-sharing income/expense tracker for Bangladesh (BDT/KM). Ne
 - `src/app/layout.tsx` — Added `export const manifest = "/manifest.json"`.
 - `src/proxy.ts` — Excluded `sw.js` and `manifest.json` from Next.js middleware so they're served directly.
 
+### 4. Dec 6 Fuel Adjustment (previous fuel carry forward)
+**Files:**
+- `src/lib/constants.ts`: Added `DEC6_ADJUSTMENT_DATE = "2026-12-06"` and `DEC6_FUEL_ADJUSTMENT = 145` alongside existing Dec 5 constants.
+- `src/lib/calculations.ts`:
+  - `applyDec6FuelAdjustment(summary, date)` — deducts ৳145 from fuel/expenses, adds ৳145 to net profit when date is Dec 6.
+  - `applyDec6FuelAdjustmentToMonthly(summary)` — applies same adjustment to monthly summary days and recomputes `bestEarningDay`.
+- `src/components/dashboard/DashboardClient.tsx`: Applies both Dec 5 and Dec 6 adjustments to daily summary; applies each to monthly summary when its date falls in range.
+- `src/components/dashboard/ExpenseBreakdownDialog.tsx`: Shows "Previous addition (fuel) −৳140" for Dec 5 and "Previous fuel carry forward −৳145" for Dec 6.
+- `DEV_RECAP.md`: Updated key context line.
+
 ## How to Use Offline
 1. Visit the site online once and sign in (installs service worker).
 2. **Add to Home Screen** (Android: Chrome menu → Add to Home screen; iOS: Share → Add to Home Screen).
