@@ -61,6 +61,16 @@ Production-ready ride-sharing income/expense tracker for Bangladesh (BDT/KM). Ne
 4. Add/edit/delete trips — saved to localStorage, shows offline banner.
 5. Reconnect to Wi-Fi; open app → queued changes auto-sync to Supabase.
 
+### 5. Hosting Fixes — Slow / Failed Loads on Vercel Free
+**Problem:** Vercel + Supabase Free project pauses after ~7 days of inactivity, causing slow first loads or failed loads (307 redirects on cron pings).
+
+**Fix (dashboard only, no code changes):**
+- Set `NEXT_PUBLIC_SITE_URL=https://trip-calculator-alpha.vercel.app` in **Vercel → Project Settings → Environment Variables**.
+- Added a free uptime monitor (cron-job.org / UptimeRobot) pinging `https://trip-calculator-alpha.vercel.app/dashboard` every 5 minutes so Vercel / Supabase never go idle.
+- Enabled **"Treat redirects as success"** in the cron-job.org job's Advanced settings (Vercel 307-redirects to /login on unauthenticated root/dashboard requests; the redirect still confirms the stack is responding).
+
+**Why no code change:** The app uses the Supabase JS client (REST over HTTPS to `NEXT_PUBLIC_SUPABASE_URL`), not direct PostgreSQL connections, so a connection-pooler change does not apply.
+
 ## Git Status
 All changes committed and pushed to `origin/main`. Vercel auto-deploys on push.
 
@@ -75,4 +85,5 @@ All changes committed and pushed to `origin/main`. Vercel auto-deploys on push.
 - Expense is now per-km: fuel 6 + mobil 0.5 + subscription 0.5 = 7tk/KM.
 - Dec 5 has a special ৳140 fuel credit (deducted from expenses, added to net profit); Dec 6 has a ৳145 previous-fuel carry-forward credit.
 - Offline mode is active: service worker + localStorage cache + sync queue.
+- Hosting: Vercel free tier at `trip-calculator-alpha.vercel.app`. `NEXT_PUBLIC_SITE_URL` set in Vercel env vars; free uptime monitor (cron-job.org) pings `/dashboard` every 5 min with "treat redirects as success" enabled to prevent Supabase free-tier pausing.
 - Supabase credentials are in `.env.local` (do not commit).
