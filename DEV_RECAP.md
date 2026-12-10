@@ -3,6 +3,21 @@
 ## Overview
 Production-ready ride-sharing income/expense tracker for Bangladesh (BDT/KM). Next.js 16 App Router, Tailwind 4, Supabase Auth + RLS.
 
+## 2026-12-11 (today) — Summary
+
+Two features shipped, each committed and pushed to `origin/main` (Vercel auto-deploys):
+
+| Commit | Feature |
+|---|---|
+| `83beceb` | Avg Trip Value + manual per-day **fuel** adjustments (± with reason) |
+| `baa9cc5` | Manual per-day **net-profit** adjustments (same ± editor on the Net Profit card) |
+
+- **Avg Trip Value** = total fare ÷ trip count — daily card, monthly tile + history column, CSV exports.
+- **Manual adjustments** (fuel + profit): tap **Total Expenses → Fuel row**, or **Net Profit card**. Signed amount + required reason, list with delete + subtotal. Fuel ± moves expenses/profit inversely; profit ± moves net profit only. Both flow into daily/monthly totals, profit/KM, best-earning-day, and CSV. Shared editor: `src/components/dashboard/AdjustmentEditor.tsx`.
+- **Storage:** Supabase `expense_adjustments` table (RLS like `trips`) + offline localStorage cache/sync queues via `useExpenseAdjustments` hook. **Action required:** run migrations `20261211000000_expense_adjustments.sql` then `20261212000000_profit_adjustments.sql` in Supabase SQL Editor (until then adjustments save locally only).
+- **Verified:** `npm test` 21/21 · `npm run typecheck` · `npm run lint` · `npm run build` — all pass.
+- Details: §6–7 below.
+
 ## Today's Changes
 
 ### 1. Expense Calculation Restructure (per-km subscription)
@@ -71,9 +86,6 @@ Production-ready ride-sharing income/expense tracker for Bangladesh (BDT/KM). Ne
 
 **Why no code change:** The app uses the Supabase JS client (REST over HTTPS to `NEXT_PUBLIC_SUPABASE_URL`), not direct PostgreSQL connections, so a connection-pooler change does not apply.
 
-## Git Status
-All changes committed and pushed to `origin/main`. Vercel auto-deploys on push.
-
 ### 6. Avg Trip Value + Manual Fuel Adjustments
 **Avg Trip Value** (= total fare ÷ trip count, `averageTripValue` in `SummaryMetrics`/`DailyHistoryRow`):
 - Daily: "Avg Trip Value" card in `SummaryCards.tsx` (hint "Fare ÷ trips").
@@ -91,6 +103,12 @@ Same ± editor as fuel, on the Net Profit card:
 - Tap **Net Profit** card → `NetProfitDialog.tsx` shows fare − expenses subtotal, manual profit adjustments, and final net profit. Shared form/list extracted to `AdjustmentEditor.tsx` (used by both fuel and profit sections; `positiveTone` flips colors: profit + = emerald).
 - Category `"profit"` in the same `expense_adjustments` table/hook/offline queues: positive adds to net profit directly, negative reduces it; **expenses/fuel unchanged**. Applied by the same `applyExpenseAdjustments*` helpers; tracked as `totalProfitAdjustment` on `SummaryMetrics`/`DailyHistoryRow`; monthly totals, best-earning-day, and CSV exports include it. Net Profit card hint shows `Profit adj. ±৳… · tap to edit` when active.
 - DB: migration `20261212000000_profit_adjustments.sql` widens the category check to include `'profit'` (**run in Supabase SQL editor / `supabase db push`**, after the §6 migration).
+
+## Git Status
+Up to date as of 2026-12-11: `main` in sync with `origin/main`, working tree clean.
+- `baa9cc5` (2026-12-11) — Add manual net-profit adjustments via Net Profit card
+- `83beceb` (2026-12-11) — Add avg trip value and manual per-day fuel adjustments with reasons
+- Vercel auto-deploys on push to `main`.
 
 ## Available Scripts
 - `npm run dev` — Start dev server
