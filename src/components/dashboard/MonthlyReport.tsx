@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Banknote,
   BarChart3,
   ChevronLeft,
   ChevronRight,
@@ -151,6 +152,11 @@ export function MonthlyReport({
             icon={Gauge}
             label="Avg KM / Trip"
             value={`${formatNumber(summary.averageKmPerTrip)} ${DISTANCE_UNIT}`}
+          />
+          <MetricTile
+            icon={Banknote}
+            label="Avg Trip Value"
+            value={`${CURRENCY_SYMBOL}${formatMoneyValue(summary.averageTripValue)}`}
           />
           <MetricTile
             icon={Fuel}

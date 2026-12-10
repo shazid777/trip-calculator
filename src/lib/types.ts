@@ -31,11 +31,13 @@ export interface SummaryMetrics {
   tripCount: number;
   totalDistance: number;
   averageKmPerTrip: number;
+  averageTripValue: number;
   totalFare: number;
   totalExpenses: number;
   totalFuel: number;
   totalMobil: number;
   totalSubscription: number;
+  totalFuelAdjustment: number;
   netProfit: number;
   grossProfitPerKm: number;
   profitPerKm: number;
@@ -45,11 +47,13 @@ export interface DailyHistoryRow {
   date: string;
   tripCount: number;
   totalDistance: number;
+  averageTripValue: number;
   totalFare: number;
   totalExpenses: number;
   totalFuel: number;
   totalMobil: number;
   totalSubscription: number;
+  totalFuelAdjustment: number;
   netProfit: number;
   grossProfitPerKm: number;
   profitPerKm: number;
@@ -86,4 +90,36 @@ export interface TripExportRow {
   fare: number;
   expense: number;
   netProfit: number;
+}
+
+export type ExpenseAdjustmentCategory = "fuel" | "mobil" | "subscription";
+
+/** Manual per-day expense correction. Signed: positive adds expense, negative reduces it. */
+export interface ExpenseAdjustment {
+  id: string;
+  user_id: string;
+  adjustment_date: string;
+  category: ExpenseAdjustmentCategory;
+  amount: number;
+  reason: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ExpenseAdjustmentInsert {
+  id: string;
+  user_id: string;
+  adjustment_date: string;
+  category: ExpenseAdjustmentCategory;
+  amount: number;
+  reason: string;
+}
+
+export interface CalculableAdjustment {
+  category: ExpenseAdjustmentCategory;
+  amount: number;
+}
+
+export interface DatedCalculableAdjustment extends CalculableAdjustment {
+  adjustment_date: string;
 }

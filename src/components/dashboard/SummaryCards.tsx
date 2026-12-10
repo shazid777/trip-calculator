@@ -1,4 +1,5 @@
 import {
+  Banknote,
   Fuel,
   Gauge,
   Receipt,
@@ -73,9 +74,18 @@ export function SummaryCards({ summary, onExpenseClick }: SummaryCardsProps) {
       icon: Wallet,
     },
     {
+      label: "Avg Trip Value",
+      value: formatMoney(summary.averageTripValue),
+      hint: "Fare ÷ trips",
+      icon: Banknote,
+    },
+    {
       label: "Total Expenses",
       value: formatMoney(summary.totalExpenses),
-      hint: "Fuel + mobil + subscription",
+      hint:
+        summary.totalFuelAdjustment !== 0
+          ? `Fuel adj. ${summary.totalFuelAdjustment > 0 ? "+" : "−"}${formatMoney(Math.abs(summary.totalFuelAdjustment))} · tap to edit`
+          : "Tap fuel to adjust",
       icon: Fuel,
       clickable: true,
       onClick: onExpenseClick,
@@ -104,7 +114,7 @@ export function SummaryCards({ summary, onExpenseClick }: SummaryCardsProps) {
   ];
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 md:gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
       {cards.map((card) => (
         <SummaryCard
           key={card.label}

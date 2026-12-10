@@ -74,6 +74,18 @@ Production-ready ride-sharing income/expense tracker for Bangladesh (BDT/KM). Ne
 ## Git Status
 All changes committed and pushed to `origin/main`. Vercel auto-deploys on push.
 
+### 6. Avg Trip Value + Manual Fuel Adjustments
+**Avg Trip Value** (= total fare ÷ trip count, `averageTripValue` in `SummaryMetrics`/`DailyHistoryRow`):
+- Daily: "Avg Trip Value" card in `SummaryCards.tsx` (hint "Fare ÷ trips").
+- Monthly: tile in `MonthlyReport.tsx`, column in `DailyHistory.tsx`, and CSV export rows (daily + monthly) in `DashboardClient.tsx`.
+
+**Manual per-day fuel adjustments** (tap Total Expenses → tap the Fuel row in `ExpenseBreakdownDialog.tsx` to expand):
+- Expandable section lists existing adjustments with reason + signed amount (+ adds expense / − reduces expense), delete (trash) per entry, and a subtotal. Add form: Add/Reduce expense toggle, amount (BDT), required reason (max 200 chars).
+- Adjustments are signed and applied by `applyExpenseAdjustments` / `applyExpenseAdjustmentsToMonthly` in `src/lib/calculations.ts` (after Dec 5/6 credits): they move fuel, total expenses, net profit, and profit/KM; monthly totals and best-earning-day recompute. Dec 5/6 hardcoded credits unchanged.
+- Storage: new Supabase table `expense_adjustments` (`supabase/migrations/20261211000000_expense_adjustments.sql` — **must be run in Supabase SQL editor / `supabase db push`**), RLS policies mirroring `trips`. Data layer `src/lib/expenseAdjustments.ts`; types in `src/lib/supabase/database.types.ts`.
+- Offline: `src/lib/localCache.ts` adjustment caches (daily + monthly ranges) + sync queue + pending deletions; hook `src/hooks/useExpenseAdjustments.ts` mirrors `useDailyTrips` (offline write → queue → auto-sync on reconnect; queued items merge into server fetches so nothing disappears on refetch).
+- Tests: avg-trip-value and adjustment (+/−, monthly per-day, empty no-op) cases in `tests/calculations.test.mts`.
+
 ## Available Scripts
 - `npm run dev` — Start dev server
 - `npm run build` — Production build
@@ -85,5 +97,6 @@ All changes committed and pushed to `origin/main`. Vercel auto-deploys on push.
 - Expense is now per-km: fuel 6 + mobil 0.5 + subscription 0.5 = 7tk/KM.
 - Dec 5 has a special ৳140 fuel credit (deducted from expenses, added to net profit); Dec 6 has a ৳145 previous-fuel carry-forward credit.
 - Offline mode is active: service worker + localStorage cache + sync queue.
+- Avg Trip Value = fare ÷ trips (daily card, monthly tile/history column, CSV). Manual per-day fuel adjustments: tap Total Expenses → Fuel row; signed amount + reason, stored in Supabase `expense_adjustments` (run migration `20261211000000_expense_adjustments.sql` first) with offline queue/cache. Applied after Dec 5/6 credits.
 - Hosting: Vercel free tier at `trip-calculator-alpha.vercel.app`. `NEXT_PUBLIC_SITE_URL` set in Vercel env vars; free uptime monitor (cron-job.org) pings `/dashboard` every 5 min with "treat redirects as success" enabled to prevent Supabase free-tier pausing.
 - Supabase credentials are in `.env.local` (do not commit).

@@ -9,12 +9,15 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useDailyTrips } from "@/hooks/useDailyTrips";
 import { useMonthlyTrips } from "@/hooks/useMonthlyTrips";
 import { useExpenseRate } from "@/hooks/useExpenseRate";
+import { useExpenseAdjustments } from "@/hooks/useExpenseAdjustments";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import {
   applyDec5FuelAdjustment,
   applyDec5FuelAdjustmentToMonthly,
   applyDec6FuelAdjustment,
   applyDec6FuelAdjustmentToMonthly,
+  applyExpenseAdjustments,
+  applyExpenseAdjustmentsToMonthly,
   calculateTripFinancials,
   summarizeMonth,
   summarizeTrips,
@@ -186,6 +189,24 @@ export function DashboardClient({
     isOnline,
   });
 
+  const {
+    daily: dailyAdjustments,
+    monthly: monthlyAdjustments,
+    saving: adjustmentSaving,
+    addAdjustment,
+    removeAdjustment,
+  } = useExpenseAdjustments({
+    client,
+    userId,
+    date: selectedDate,
+    start: reportMonth.start,
+    end: reportMonth.end,
+    refreshToken,
+    isOnline,
+    onChanged: scheduleMonthlyRefresh,
+    onError: showError,
+  });
+
   const summary = useMemo(() => {
     const calculable = dailyRows
       .filter(
@@ -204,8 +225,9 @@ export function DashboardClient({
     let result = summarizeTrips(calculable);
     result = applyDec5FuelAdjustment(result, selectedDate);
     result = applyDec6FuelAdjustment(result, selectedDate);
+    result = applyExpenseAdjustments(result, dailyAdjustments);
     return result;
-  }, [dailyRows, expenseRate, selectedDate]);
+  }, [dailyRows, expenseRate, selectedDate, dailyAdjustments]);
 
   const monthlySummary = useMemo(() => {
     let result = summarizeMonth(monthlyTrips);
@@ -221,8 +243,9 @@ export function DashboardClient({
     ) {
       result = applyDec6FuelAdjustmentToMonthly(result);
     }
+    result = applyExpenseAdjustmentsToMonthly(result, monthlyAdjustments);
     return result;
-  }, [monthlyTrips, reportMonth.start, reportMonth.end]);
+  }, [monthlyTrips, reportMonth.start, reportMonth.end, monthlyAdjustments]);
 
   const handleDateChange = useCallback(
     (nextDate: string) => {
@@ -306,7 +329,9 @@ export function DashboardClient({
           "",
         ],
         ["Subscription (BDT)", summary.totalSubscription],
+        ["Fuel Adjustments (manual, BDT)", summary.totalFuelAdjustment],
         ["Average KM per Trip", summary.averageKmPerTrip],
+        ["Average Trip Value (BDT)", summary.averageTripValue],
         ["Profit per KM", summary.profitPerKm],
         ["Gross per KM", summary.grossProfitPerKm],
       ];
@@ -376,8 +401,10 @@ export function DashboardClient({
           "",
         ],
         ["Subscription (BDT)", monthlySummary.totalSubscription],
+        ["Fuel Adjustments (manual, BDT)", monthlySummary.totalFuelAdjustment],
         ["Total Trips", monthlySummary.tripCount],
         ["Average KM per Trip", monthlySummary.averageKmPerTrip],
+        ["Average Trip Value (BDT)", monthlySummary.averageTripValue],
         ["Profit per KM", monthlySummary.profitPerKm],
         ["Gross per KM", monthlySummary.grossProfitPerKm],
         [
@@ -509,6 +536,11 @@ export function DashboardClient({
         totalMobil={summary.totalMobil}
         totalSubscription={summary.totalSubscription}
         totalExpenses={summary.totalExpenses}
+        adjustments={dailyAdjustments}
+        onAddAdjustment={(amount, reason) => addAdjustment(amount, reason, "fuel")}
+        onRemoveAdjustment={(id) => removeAdjustment(id)}
+        adjustmentSaving={adjustmentSaving}
+        isOnline={isOnline}
       />
 
       {toast ? (

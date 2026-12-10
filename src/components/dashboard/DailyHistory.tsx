@@ -110,6 +110,12 @@ export function DailyHistory({
                     </span>
                   </span>
                   <span className="text-right">
+                    Avg Trip Value{" "}
+                    <span className="font-medium tabular-nums text-slate-700">
+                      {formatMoney(day.averageTripValue)}
+                    </span>
+                  </span>
+                  <span className="text-right">
                     Expenses{" "}
                     <span className="font-medium tabular-nums text-slate-700">
                       {formatMoney(day.totalExpenses)}
@@ -178,6 +184,12 @@ export function DailyHistory({
                 </span>
               </span>
               <span className="text-right">
+                Avg Trip Value{" "}
+                <span className="font-medium tabular-nums text-slate-700">
+                  {formatMoney(totals.averageTripValue)}
+                </span>
+              </span>
+              <span className="text-right">
                 Expenses{" "}
                 <span className="font-medium tabular-nums text-slate-700">
                   {formatMoney(totals.totalExpenses)}
@@ -229,6 +241,9 @@ export function DailyHistory({
                   Fare
                 </th>
                 <th className="border-b border-slate-100 px-3 py-2.5 text-right font-semibold">
+                  Avg Trip Value
+                </th>
+                <th className="border-b border-slate-100 px-3 py-2.5 text-right font-semibold">
                   Expenses
                 </th>
                 <th className="border-b border-slate-100 px-3 py-2.5 text-right font-semibold">
@@ -263,6 +278,9 @@ export function DailyHistory({
                   </td>
                   <td className="border-b border-slate-100 px-3 py-2.5 text-right tabular-nums text-slate-700">
                     {formatMoney(day.totalFare)}
+                  </td>
+                  <td className="border-b border-slate-100 px-3 py-2.5 text-right tabular-nums text-slate-700">
+                    {formatMoney(day.averageTripValue)}
                   </td>
                   <td className="border-b border-slate-100 px-3 py-2.5 text-right tabular-nums text-slate-700">
                     {formatMoney(day.totalExpenses)}
@@ -309,6 +327,9 @@ export function DailyHistory({
                 </td>
                 <td className="px-3 py-3 text-right tabular-nums">
                   {formatMoney(totals.totalFare)}
+                </td>
+                <td className="px-3 py-3 text-right tabular-nums">
+                  {formatMoney(totals.averageTripValue)}
                 </td>
                 <td className="px-3 py-3 text-right tabular-nums">
                   {formatMoney(totals.totalExpenses)}

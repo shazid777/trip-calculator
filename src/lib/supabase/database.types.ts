@@ -42,6 +42,39 @@ export interface Database {
         };
         Relationships: [];
       };
+      expense_adjustments: {
+        Row: {
+          id: string;
+          user_id: string;
+          adjustment_date: string;
+          category: string;
+          amount: number;
+          reason: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          adjustment_date?: string;
+          category?: string;
+          amount: number;
+          reason?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          adjustment_date?: string;
+          category?: string;
+          amount?: number;
+          reason?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;

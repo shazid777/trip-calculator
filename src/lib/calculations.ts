@@ -1,5 +1,7 @@
 import type {
+  CalculableAdjustment,
   CalculableTrip,
+  DatedCalculableAdjustment,
   DailyHistoryRow,
   DatedCalculableTrip,
   MonthlySummary,
@@ -93,11 +95,13 @@ export function summarizeTrips(trips: CalculableTrip[]): SummaryMetrics {
     tripCount,
     totalDistance: roundedDistance,
     averageKmPerTrip: roundDistance(safeDivide(roundedDistance, tripCount)),
+    averageTripValue: roundMoney(safeDivide(roundedFare, tripCount)),
     totalFare: roundedFare,
     totalExpenses: roundMoney(totalExpenses),
     totalFuel: roundMoney(totalFuel),
     totalMobil: roundMoney(totalMobil),
     totalSubscription: roundMoney(totalSubscription),
+    totalFuelAdjustment: 0,
     netProfit,
     grossProfitPerKm: roundMoney(safeDivide(roundedFare, roundedDistance)),
     profitPerKm: roundMoney(safeDivide(netProfit, roundedDistance)),
@@ -130,11 +134,13 @@ export function groupTripsByDate(
         date,
         tripCount: metrics.tripCount,
         totalDistance: metrics.totalDistance,
+        averageTripValue: metrics.averageTripValue,
         totalFare: metrics.totalFare,
         totalExpenses: metrics.totalExpenses,
         totalFuel: metrics.totalFuel,
         totalMobil: metrics.totalMobil,
         totalSubscription: metrics.totalSubscription,
+        totalFuelAdjustment: metrics.totalFuelAdjustment,
         netProfit: metrics.netProfit,
         grossProfitPerKm: metrics.grossProfitPerKm,
         profitPerKm: metrics.profitPerKm,
@@ -154,7 +160,10 @@ export function summarizeMonth(trips: DatedCalculableTrip[]): MonthlySummary {
     totalFuel: accumulator.totalFuel + day.totalFuel,
     totalMobil: accumulator.totalMobil + day.totalMobil,
     totalSubscription: accumulator.totalSubscription + day.totalSubscription,
+    totalFuelAdjustment:
+      accumulator.totalFuelAdjustment + (day.totalFuelAdjustment ?? 0),
     averageKmPerTrip: 0,
+    averageTripValue: 0,
     netProfit: accumulator.netProfit + day.netProfit,
     grossProfitPerKm: 0,
     profitPerKm: 0,
@@ -166,7 +175,9 @@ export function summarizeMonth(trips: DatedCalculableTrip[]): MonthlySummary {
     totalFuel: 0,
     totalMobil: 0,
     totalSubscription: 0,
+    totalFuelAdjustment: 0,
     averageKmPerTrip: 0,
+    averageTripValue: 0,
     netProfit: 0,
     grossProfitPerKm: 0,
     profitPerKm: 0,
@@ -174,6 +185,9 @@ export function summarizeMonth(trips: DatedCalculableTrip[]): MonthlySummary {
 
   metrics.averageKmPerTrip = roundDistance(
     safeDivide(metrics.totalDistance, metrics.tripCount),
+  );
+  metrics.averageTripValue = roundMoney(
+    safeDivide(metrics.totalFare, metrics.tripCount),
   );
   metrics.grossProfitPerKm = roundMoney(
     safeDivide(metrics.totalFare, metrics.totalDistance),
@@ -248,7 +262,10 @@ export function applyDec5FuelAdjustmentToMonthly(
       totalFuel: accumulator.totalFuel + day.totalFuel,
       totalMobil: accumulator.totalMobil + day.totalMobil,
       totalSubscription: accumulator.totalSubscription + day.totalSubscription,
+      totalFuelAdjustment:
+        accumulator.totalFuelAdjustment + (day.totalFuelAdjustment ?? 0),
       averageKmPerTrip: 0,
+      averageTripValue: 0,
       netProfit: accumulator.netProfit + day.netProfit,
       grossProfitPerKm: 0,
       profitPerKm: 0,
@@ -261,7 +278,9 @@ export function applyDec5FuelAdjustmentToMonthly(
       totalFuel: 0,
       totalMobil: 0,
       totalSubscription: 0,
+      totalFuelAdjustment: 0,
       averageKmPerTrip: 0,
+      averageTripValue: 0,
       netProfit: 0,
       grossProfitPerKm: 0,
       profitPerKm: 0,
@@ -270,6 +289,9 @@ export function applyDec5FuelAdjustmentToMonthly(
 
   aggregate.averageKmPerTrip = roundDistance(
     safeDivide(aggregate.totalDistance, aggregate.tripCount)
+  );
+  aggregate.averageTripValue = roundMoney(
+    safeDivide(aggregate.totalFare, aggregate.tripCount)
   );
   aggregate.grossProfitPerKm = roundMoney(
     safeDivide(aggregate.totalFare, aggregate.totalDistance)
@@ -347,7 +369,10 @@ export function applyDec6FuelAdjustmentToMonthly(
       totalFuel: accumulator.totalFuel + day.totalFuel,
       totalMobil: accumulator.totalMobil + day.totalMobil,
       totalSubscription: accumulator.totalSubscription + day.totalSubscription,
+      totalFuelAdjustment:
+        accumulator.totalFuelAdjustment + (day.totalFuelAdjustment ?? 0),
       averageKmPerTrip: 0,
+      averageTripValue: 0,
       netProfit: accumulator.netProfit + day.netProfit,
       grossProfitPerKm: 0,
       profitPerKm: 0,
@@ -360,7 +385,9 @@ export function applyDec6FuelAdjustmentToMonthly(
       totalFuel: 0,
       totalMobil: 0,
       totalSubscription: 0,
+      totalFuelAdjustment: 0,
       averageKmPerTrip: 0,
+      averageTripValue: 0,
       netProfit: 0,
       grossProfitPerKm: 0,
       profitPerKm: 0,
@@ -369,6 +396,9 @@ export function applyDec6FuelAdjustmentToMonthly(
 
   aggregate.averageKmPerTrip = roundDistance(
     safeDivide(aggregate.totalDistance, aggregate.tripCount)
+  );
+  aggregate.averageTripValue = roundMoney(
+    safeDivide(aggregate.totalFare, aggregate.tripCount)
   );
   aggregate.grossProfitPerKm = roundMoney(
     safeDivide(aggregate.totalFare, aggregate.totalDistance)
@@ -392,4 +422,173 @@ export function applyDec6FuelAdjustmentToMonthly(
     bestEarningDay,
     days: adjustedDays,
   };
+}
+
+function toSafeSignedAmount(value: unknown): number {
+  const parsed = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(parsed) ? roundMoney(parsed) : 0;
+}
+
+export function sumAdjustments(
+  adjustments: CalculableAdjustment[],
+  category?: CalculableAdjustment["category"],
+): number {
+  return roundMoney(
+    adjustments.reduce((total, adjustment) => {
+      if (category && adjustment.category !== category) {
+        return total;
+      }
+      return total + toSafeSignedAmount(adjustment.amount);
+    }, 0),
+  );
+}
+
+/**
+ * Apply signed manual adjustments to a summary.
+ * Positive amount adds to that expense category (and total expenses);
+ * negative amount reduces it. Net profit moves the opposite way.
+ */
+export function applyExpenseAdjustments(
+  summary: SummaryMetrics,
+  adjustments: CalculableAdjustment[] = [],
+): SummaryMetrics {
+  if (adjustments.length === 0) {
+    return summary;
+  }
+  const fuelAdjustment = sumAdjustments(adjustments, "fuel");
+  const mobilAdjustment = sumAdjustments(adjustments, "mobil");
+  const subscriptionAdjustment = sumAdjustments(adjustments, "subscription");
+  const totalAdjustment = roundMoney(
+    fuelAdjustment + mobilAdjustment + subscriptionAdjustment,
+  );
+  if (totalAdjustment === 0) {
+    return summary;
+  }
+  const totalExpenses = roundMoney(summary.totalExpenses + totalAdjustment);
+  const netProfit = roundMoney(summary.totalFare - totalExpenses);
+  return {
+    ...summary,
+    totalFuel: roundMoney(summary.totalFuel + fuelAdjustment),
+    totalMobil: roundMoney(summary.totalMobil + mobilAdjustment),
+    totalSubscription: roundMoney(
+      summary.totalSubscription + subscriptionAdjustment,
+    ),
+    totalFuelAdjustment: roundMoney(
+      (summary.totalFuelAdjustment ?? 0) + fuelAdjustment,
+    ),
+    totalExpenses,
+    netProfit,
+    profitPerKm: roundMoney(safeDivide(netProfit, summary.totalDistance)),
+  };
+}
+
+function recomputeMonthlyFromDays(days: DailyHistoryRow[]): MonthlySummary {
+  const aggregate = days.reduce<SummaryMetrics>(
+    (accumulator, day) => ({
+      tripCount: accumulator.tripCount + day.tripCount,
+      totalDistance: accumulator.totalDistance + day.totalDistance,
+      totalFare: accumulator.totalFare + day.totalFare,
+      totalExpenses: accumulator.totalExpenses + day.totalExpenses,
+      totalFuel: accumulator.totalFuel + day.totalFuel,
+      totalMobil: accumulator.totalMobil + day.totalMobil,
+      totalSubscription: accumulator.totalSubscription + day.totalSubscription,
+      totalFuelAdjustment:
+        accumulator.totalFuelAdjustment + (day.totalFuelAdjustment ?? 0),
+      averageKmPerTrip: 0,
+      averageTripValue: 0,
+      netProfit: accumulator.netProfit + day.netProfit,
+      grossProfitPerKm: 0,
+      profitPerKm: 0,
+    }),
+    {
+      tripCount: 0,
+      totalDistance: 0,
+      totalFare: 0,
+      totalExpenses: 0,
+      totalFuel: 0,
+      totalMobil: 0,
+      totalSubscription: 0,
+      totalFuelAdjustment: 0,
+      averageKmPerTrip: 0,
+      averageTripValue: 0,
+      netProfit: 0,
+      grossProfitPerKm: 0,
+      profitPerKm: 0,
+    },
+  );
+
+  aggregate.averageKmPerTrip = roundDistance(
+    safeDivide(aggregate.totalDistance, aggregate.tripCount),
+  );
+  aggregate.averageTripValue = roundMoney(
+    safeDivide(aggregate.totalFare, aggregate.tripCount),
+  );
+  aggregate.grossProfitPerKm = roundMoney(
+    safeDivide(aggregate.totalFare, aggregate.totalDistance),
+  );
+  aggregate.profitPerKm = roundMoney(
+    safeDivide(aggregate.netProfit, aggregate.totalDistance),
+  );
+
+  const bestEarningDay = days.reduce<DailyHistoryRow | null>((best, day) => {
+    if (!best || day.netProfit > best.netProfit) {
+      return day;
+    }
+    return best;
+  }, null);
+
+  return { ...aggregate, bestEarningDay, days };
+}
+
+/** Apply dated manual adjustments to each matching day, then recompute totals. */
+export function applyExpenseAdjustmentsToMonthly(
+  summary: MonthlySummary,
+  adjustments: DatedCalculableAdjustment[] = [],
+): MonthlySummary {
+  if (adjustments.length === 0) {
+    return summary;
+  }
+  const byDate = new Map<string, CalculableAdjustment[]>();
+  for (const adjustment of adjustments) {
+    const existing = byDate.get(adjustment.adjustment_date) ?? [];
+    existing.push(adjustment);
+    byDate.set(adjustment.adjustment_date, existing);
+  }
+
+  const days = summary.days.map((day) => {
+    const dayAdjustments = byDate.get(day.date);
+    if (!dayAdjustments || dayAdjustments.length === 0) {
+      return day;
+    }
+    const adjusted = applyExpenseAdjustments(
+      {
+        tripCount: day.tripCount,
+        totalDistance: day.totalDistance,
+        averageKmPerTrip: 0,
+        averageTripValue: day.averageTripValue,
+        totalFare: day.totalFare,
+        totalExpenses: day.totalExpenses,
+        totalFuel: day.totalFuel,
+        totalMobil: day.totalMobil,
+        totalSubscription: day.totalSubscription,
+        totalFuelAdjustment: day.totalFuelAdjustment ?? 0,
+        netProfit: day.netProfit,
+        grossProfitPerKm: day.grossProfitPerKm,
+        profitPerKm: day.profitPerKm,
+      },
+      dayAdjustments,
+    );
+    return {
+      ...day,
+      totalFuel: adjusted.totalFuel,
+      totalMobil: adjusted.totalMobil,
+      totalSubscription: adjusted.totalSubscription,
+      totalFuelAdjustment: adjusted.totalFuelAdjustment,
+      totalExpenses: adjusted.totalExpenses,
+      netProfit: adjusted.netProfit,
+      profitPerKm: adjusted.profitPerKm,
+    };
+  });
+
+  return recomputeMonthlyFromDays(days);
 }

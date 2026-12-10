@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  applyExpenseAdjustments,
+  applyExpenseAdjustmentsToMonthly,
   calculateTripFinancials,
   groupTripsByDate,
   roundMoney,
   safeDivide,
+  sumAdjustments,
   summarizeMonth,
   summarizeTrips,
 } from "../src/lib/calculations.ts";
@@ -42,6 +45,8 @@ test("Test Case 3: daily totals, averages, and profit per KM", () => {
   assert.equal(summary.totalSubscription, 7.5);
   assert.equal(summary.netProfit, 295);
   assert.equal(summary.averageKmPerTrip, 7.5);
+  assert.equal(summary.averageTripValue, 200);
+  assert.equal(summary.totalFuelAdjustment, 0);
   assert.equal(summary.profitPerKm, 19.67);
   assert.equal(summary.grossProfitPerKm, 26.67);
 });
@@ -142,4 +147,96 @@ test("Monthly report with no trips is safe", () => {
   assert.equal(monthly.days.length, 0);
   assert.equal(monthly.netProfit, 0);
   assert.equal(monthly.totalSubscription, 0);
+  assert.equal(monthly.averageTripValue, 0);
+});
+
+test("Average trip value is total fare divided by trip count", () => {
+  const summary = summarizeTrips([
+    { distance: 5, fare: 100, expense_rate: 8 },
+    { distance: 10, fare: 250, expense_rate: 8 },
+    { distance: 5, fare: 50, expense_rate: 8 },
+  ]);
+  assert.equal(summary.averageTripValue, 133.33);
+
+  const monthly = summarizeMonth([
+    { trip_date: "2026-01-01", distance: 5, fare: 150, expense_rate: 8 },
+    { trip_date: "2026-01-03", distance: 20, fare: 600, expense_rate: 8 },
+  ]);
+  assert.equal(monthly.averageTripValue, 375);
+  assert.equal(monthly.days[0].averageTripValue, 150);
+});
+
+test("Manual fuel adjustments move fuel, expenses and net profit", () => {
+  const base = summarizeTrips([
+    { distance: 10, fare: 250, expense_rate: 8 },
+  ]);
+  assert.equal(base.totalFuel, 60);
+  assert.equal(base.totalExpenses, 70);
+  assert.equal(base.netProfit, 180);
+
+  const added = applyExpenseAdjustments(base, [
+    { category: "fuel", amount: 50 },
+  ]);
+  assert.equal(added.totalFuel, 110);
+  assert.equal(added.totalExpenses, 120);
+  assert.equal(added.netProfit, 130);
+  assert.equal(added.totalFuelAdjustment, 50);
+  assert.equal(added.profitPerKm, 13);
+
+  const reduced = applyExpenseAdjustments(base, [
+    { category: "fuel", amount: -20 },
+  ]);
+  assert.equal(reduced.totalFuel, 40);
+  assert.equal(reduced.totalExpenses, 50);
+  assert.equal(reduced.netProfit, 200);
+  assert.equal(reduced.totalFuelAdjustment, -20);
+
+  const mixed = applyExpenseAdjustments(base, [
+    { category: "fuel", amount: 50 },
+    { category: "fuel", amount: -20 },
+  ]);
+  assert.equal(mixed.totalFuelAdjustment, 30);
+  assert.equal(mixed.totalExpenses, 100);
+  assert.equal(
+    sumAdjustments(
+      [
+        { category: "fuel", amount: 50 },
+        { category: "mobil", amount: 10 },
+      ],
+      "fuel",
+    ),
+    50,
+  );
+});
+
+test("Empty or zero adjustments leave the summary unchanged", () => {
+  const base = summarizeTrips([{ distance: 10, fare: 250, expense_rate: 8 }]);
+  assert.deepEqual(applyExpenseAdjustments(base, []), base);
+  assert.deepEqual(
+    applyExpenseAdjustments(base, [{ category: "fuel", amount: 0 }]),
+    base,
+  );
+});
+
+test("Manual adjustments apply per day in the monthly summary", () => {
+  const monthly = summarizeMonth([
+    { trip_date: "2026-01-01", distance: 5, fare: 150, expense_rate: 8 },
+    { trip_date: "2026-01-01", distance: 10, fare: 250, expense_rate: 8 },
+    { trip_date: "2026-01-03", distance: 20, fare: 600, expense_rate: 8 },
+  ]);
+
+  const adjusted = applyExpenseAdjustmentsToMonthly(monthly, [
+    { adjustment_date: "2026-01-01", category: "fuel", amount: 100 },
+    { adjustment_date: "2026-01-03", category: "fuel", amount: -60 },
+  ]);
+
+  assert.equal(adjusted.days[0].totalFuel, 190);
+  assert.equal(adjusted.days[0].totalExpenses, 205);
+  assert.equal(adjusted.days[0].netProfit, 195);
+  assert.equal(adjusted.days[0].totalFuelAdjustment, 100);
+  assert.equal(adjusted.days[1].netProfit, 520);
+  assert.equal(adjusted.totalFuelAdjustment, 40);
+  assert.equal(adjusted.totalExpenses, 285);
+  assert.equal(adjusted.netProfit, 715);
+  assert.equal(adjusted.bestEarningDay?.date, "2026-01-03");
 });

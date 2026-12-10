@@ -1,4 +1,4 @@
-import type { Trip, TripInsert } from "@/lib/types";
+import type { ExpenseAdjustment, ExpenseAdjustmentInsert, Trip, TripInsert } from "@/lib/types";
 
 const DAILY_CACHE_PREFIX = "trip-calculator:cache:daily:";
 const MONTHLY_CACHE_PREFIX = "trip-calculator:cache:monthly:";
@@ -88,7 +88,9 @@ export function clearCachedTrips(userId: string): void {
       if (
         key &&
         (key.startsWith(`${DAILY_CACHE_PREFIX}${userId}:`) ||
-          key.startsWith(`${MONTHLY_CACHE_PREFIX}${userId}:`))
+          key.startsWith(`${MONTHLY_CACHE_PREFIX}${userId}:`) ||
+          key.startsWith(`trip-calculator:cache:adjustments:${userId}:`) ||
+          key.startsWith(`trip-calculator:cache:adjustments-monthly:${userId}:`))
       ) {
         keysToRemove.push(key);
       }
@@ -189,4 +191,166 @@ export function clearPendingDeletions(): void {
 
 export function isOnline(): boolean {
   return typeof navigator !== "undefined" && navigator.onLine;
+}
+
+// --- Expense adjustments (per-day manual corrections) ---
+
+const ADJUSTMENT_CACHE_PREFIX = "trip-calculator:cache:adjustments:";
+const ADJUSTMENT_MONTHLY_CACHE_PREFIX =
+  "trip-calculator:cache:adjustments-monthly:";
+const ADJUSTMENT_SYNC_QUEUE_KEY = "trip-calculator:adjustment-sync-queue";
+const ADJUSTMENT_PENDING_DELETIONS_KEY =
+  "trip-calculator:adjustment-pending-deletions";
+
+export function getCachedAdjustments(
+  userId: string,
+  date: string,
+): ExpenseAdjustment[] | null {
+  if (!storageAvailable) return null;
+  try {
+    const raw = window.localStorage.getItem(
+      `${ADJUSTMENT_CACHE_PREFIX}${userId}:${date}`,
+    );
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+export function setCachedAdjustments(
+  userId: string,
+  date: string,
+  adjustments: ExpenseAdjustment[],
+): void {
+  if (!storageAvailable) return;
+  try {
+    window.localStorage.setItem(
+      `${ADJUSTMENT_CACHE_PREFIX}${userId}:${date}`,
+      JSON.stringify(adjustments),
+    );
+  } catch {
+    // Ignore quota errors.
+  }
+}
+
+export function getCachedMonthlyAdjustments(
+  userId: string,
+  start: string,
+  end: string,
+): ExpenseAdjustment[] | null {
+  if (!storageAvailable) return null;
+  try {
+    const raw = window.localStorage.getItem(
+      `${ADJUSTMENT_MONTHLY_CACHE_PREFIX}${userId}:${start}:${end}`,
+    );
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+export function setCachedMonthlyAdjustments(
+  userId: string,
+  start: string,
+  end: string,
+  adjustments: ExpenseAdjustment[],
+): void {
+  if (!storageAvailable) return;
+  try {
+    window.localStorage.setItem(
+      `${ADJUSTMENT_MONTHLY_CACHE_PREFIX}${userId}:${start}:${end}`,
+      JSON.stringify(adjustments),
+    );
+  } catch {
+    // Ignore quota errors.
+  }
+}
+
+export function getAdjustmentSyncQueue(): ExpenseAdjustmentInsert[] {
+  if (!storageAvailable) return [];
+  try {
+    const raw = window.localStorage.getItem(ADJUSTMENT_SYNC_QUEUE_KEY);
+    if (!raw) return [];
+    return JSON.parse(raw);
+  } catch {
+    return [];
+  }
+}
+
+export function setAdjustmentSyncQueue(
+  queue: ExpenseAdjustmentInsert[],
+): void {
+  if (!storageAvailable) return;
+  try {
+    window.localStorage.setItem(
+      ADJUSTMENT_SYNC_QUEUE_KEY,
+      JSON.stringify(queue),
+    );
+  } catch {
+    // Ignore quota errors.
+  }
+}
+
+export function enqueueSyncAdjustment(
+  adjustment: ExpenseAdjustmentInsert,
+): void {
+  const queue = getAdjustmentSyncQueue();
+  const existing = queue.findIndex((item) => item.id === adjustment.id);
+  if (existing !== -1) {
+    queue[existing] = adjustment;
+  } else {
+    queue.push(adjustment);
+  }
+  setAdjustmentSyncQueue(queue);
+}
+
+export function removeFromAdjustmentSyncQueue(id: string): void {
+  const queue = getAdjustmentSyncQueue().filter((item) => item.id !== id);
+  setAdjustmentSyncQueue(queue);
+}
+
+export function getAdjustmentPendingDeletions(): string[] {
+  if (!storageAvailable) return [];
+  try {
+    const raw = window.localStorage.getItem(
+      ADJUSTMENT_PENDING_DELETIONS_KEY,
+    );
+    if (!raw) return [];
+    return JSON.parse(raw);
+  } catch {
+    return [];
+  }
+}
+
+export function addAdjustmentPendingDeletion(id: string): void {
+  if (!storageAvailable) return;
+  try {
+    const existing = getAdjustmentPendingDeletions();
+    if (!existing.includes(id)) {
+      existing.push(id);
+      window.localStorage.setItem(
+        ADJUSTMENT_PENDING_DELETIONS_KEY,
+        JSON.stringify(existing),
+      );
+    }
+  } catch {
+    // Ignore quota errors.
+  }
+}
+
+export function removeAdjustmentPendingDeletion(id: string): void {
+  if (!storageAvailable) return;
+  try {
+    const existing = getAdjustmentPendingDeletions().filter(
+      (deletionId) => deletionId !== id,
+    );
+    window.localStorage.setItem(
+      ADJUSTMENT_PENDING_DELETIONS_KEY,
+      JSON.stringify(existing),
+    );
+  } catch {
+    // Ignore errors.
+  }
 }
