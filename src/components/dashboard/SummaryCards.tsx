@@ -22,6 +22,7 @@ import { cn } from "@/lib/cn";
 interface SummaryCardsProps {
   summary: SummaryMetrics;
   onExpenseClick?: () => void;
+  onNetProfitClick?: () => void;
 }
 
 interface CardConfig {
@@ -34,7 +35,11 @@ interface CardConfig {
   onClick?: () => void;
 }
 
-export function SummaryCards({ summary, onExpenseClick }: SummaryCardsProps) {
+export function SummaryCards({
+  summary,
+  onExpenseClick,
+  onNetProfitClick,
+}: SummaryCardsProps) {
   const profitTone: CardConfig["tone"] =
     summary.netProfit > 0
       ? "profit"
@@ -93,9 +98,14 @@ export function SummaryCards({ summary, onExpenseClick }: SummaryCardsProps) {
     {
       label: "Net Profit",
       value: formatMoney(summary.netProfit),
-      hint: "Fare − expenses",
+      hint:
+        summary.totalProfitAdjustment !== 0
+          ? `Profit adj. ${summary.totalProfitAdjustment > 0 ? "+" : "−"}${formatMoney(Math.abs(summary.totalProfitAdjustment))} · tap to edit`
+          : "Tap to adjust",
       icon: summary.netProfit < 0 ? TrendingDown : TrendingUp,
       tone: profitTone,
+      clickable: true,
+      onClick: onNetProfitClick,
     },
     {
       label: "Profit / KM",

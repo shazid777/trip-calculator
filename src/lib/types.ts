@@ -38,6 +38,7 @@ export interface SummaryMetrics {
   totalMobil: number;
   totalSubscription: number;
   totalFuelAdjustment: number;
+  totalProfitAdjustment: number;
   netProfit: number;
   grossProfitPerKm: number;
   profitPerKm: number;
@@ -54,6 +55,7 @@ export interface DailyHistoryRow {
   totalMobil: number;
   totalSubscription: number;
   totalFuelAdjustment: number;
+  totalProfitAdjustment: number;
   netProfit: number;
   grossProfitPerKm: number;
   profitPerKm: number;
@@ -92,9 +94,18 @@ export interface TripExportRow {
   netProfit: number;
 }
 
-export type ExpenseAdjustmentCategory = "fuel" | "mobil" | "subscription";
+export type ExpenseAdjustmentCategory =
+  | "fuel"
+  | "mobil"
+  | "subscription"
+  | "profit";
 
-/** Manual per-day expense correction. Signed: positive adds expense, negative reduces it. */
+/**
+ * Manual per-day correction. Signed.
+ * Expense categories: positive adds expense, negative reduces it.
+ * "profit": positive adds to net profit directly, negative reduces it
+ * (expenses unchanged).
+ */
 export interface ExpenseAdjustment {
   id: string;
   user_id: string;

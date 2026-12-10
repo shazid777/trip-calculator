@@ -41,6 +41,7 @@ import { TripTable } from "./TripTable";
 import { MonthlyReport } from "./MonthlyReport";
 import { DailyHistory } from "./DailyHistory";
 import { ExpenseBreakdownDialog } from "./ExpenseBreakdownDialog";
+import { NetProfitDialog } from "./NetProfitDialog";
 import { cn } from "@/lib/cn";
 
 interface DashboardClientProps {
@@ -67,6 +68,7 @@ export function DashboardClient({
   const [refreshToken, setRefreshToken] = useState(0);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [expenseBreakdownOpen, setExpenseBreakdownOpen] = useState(false);
+  const [netProfitOpen, setNetProfitOpen] = useState(false);
 
   const { isOnline } = useOnlineStatus();
 
@@ -330,6 +332,7 @@ export function DashboardClient({
         ],
         ["Subscription (BDT)", summary.totalSubscription],
         ["Fuel Adjustments (manual, BDT)", summary.totalFuelAdjustment],
+        ["Profit Adjustments (manual, BDT)", summary.totalProfitAdjustment],
         ["Average KM per Trip", summary.averageKmPerTrip],
         ["Average Trip Value (BDT)", summary.averageTripValue],
         ["Profit per KM", summary.profitPerKm],
@@ -402,6 +405,7 @@ export function DashboardClient({
         ],
         ["Subscription (BDT)", monthlySummary.totalSubscription],
         ["Fuel Adjustments (manual, BDT)", monthlySummary.totalFuelAdjustment],
+        ["Profit Adjustments (manual, BDT)", monthlySummary.totalProfitAdjustment],
         ["Total Trips", monthlySummary.tripCount],
         ["Average KM per Trip", monthlySummary.averageKmPerTrip],
         ["Average Trip Value (BDT)", monthlySummary.averageTripValue],
@@ -484,6 +488,7 @@ export function DashboardClient({
         <SummaryCards
           summary={summary}
           onExpenseClick={() => setExpenseBreakdownOpen(true)}
+          onNetProfitClick={() => setNetProfitOpen(true)}
         />
 
         <TripTable
@@ -538,6 +543,20 @@ export function DashboardClient({
         totalExpenses={summary.totalExpenses}
         adjustments={dailyAdjustments}
         onAddAdjustment={(amount, reason) => addAdjustment(amount, reason, "fuel")}
+        onRemoveAdjustment={(id) => removeAdjustment(id)}
+        adjustmentSaving={adjustmentSaving}
+        isOnline={isOnline}
+      />
+
+      <NetProfitDialog
+        open={netProfitOpen}
+        onClose={() => setNetProfitOpen(false)}
+        periodLabel={formatDateLabel(selectedDate)}
+        totalFare={summary.totalFare}
+        totalExpenses={summary.totalExpenses}
+        netProfit={summary.netProfit}
+        adjustments={dailyAdjustments}
+        onAddAdjustment={(amount, reason) => addAdjustment(amount, reason, "profit")}
         onRemoveAdjustment={(id) => removeAdjustment(id)}
         adjustmentSaving={adjustmentSaving}
         isOnline={isOnline}

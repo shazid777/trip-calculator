@@ -86,6 +86,12 @@ All changes committed and pushed to `origin/main`. Vercel auto-deploys on push.
 - Offline: `src/lib/localCache.ts` adjustment caches (daily + monthly ranges) + sync queue + pending deletions; hook `src/hooks/useExpenseAdjustments.ts` mirrors `useDailyTrips` (offline write → queue → auto-sync on reconnect; queued items merge into server fetches so nothing disappears on refetch).
 - Tests: avg-trip-value and adjustment (+/−, monthly per-day, empty no-op) cases in `tests/calculations.test.mts`.
 
+### 7. Manual Net Profit Adjustments
+Same ± editor as fuel, on the Net Profit card:
+- Tap **Net Profit** card → `NetProfitDialog.tsx` shows fare − expenses subtotal, manual profit adjustments, and final net profit. Shared form/list extracted to `AdjustmentEditor.tsx` (used by both fuel and profit sections; `positiveTone` flips colors: profit + = emerald).
+- Category `"profit"` in the same `expense_adjustments` table/hook/offline queues: positive adds to net profit directly, negative reduces it; **expenses/fuel unchanged**. Applied by the same `applyExpenseAdjustments*` helpers; tracked as `totalProfitAdjustment` on `SummaryMetrics`/`DailyHistoryRow`; monthly totals, best-earning-day, and CSV exports include it. Net Profit card hint shows `Profit adj. ±৳… · tap to edit` when active.
+- DB: migration `20261212000000_profit_adjustments.sql` widens the category check to include `'profit'` (**run in Supabase SQL editor / `supabase db push`**, after the §6 migration).
+
 ## Available Scripts
 - `npm run dev` — Start dev server
 - `npm run build` — Production build
@@ -98,5 +104,6 @@ All changes committed and pushed to `origin/main`. Vercel auto-deploys on push.
 - Dec 5 has a special ৳140 fuel credit (deducted from expenses, added to net profit); Dec 6 has a ৳145 previous-fuel carry-forward credit.
 - Offline mode is active: service worker + localStorage cache + sync queue.
 - Avg Trip Value = fare ÷ trips (daily card, monthly tile/history column, CSV). Manual per-day fuel adjustments: tap Total Expenses → Fuel row; signed amount + reason, stored in Supabase `expense_adjustments` (run migration `20261211000000_expense_adjustments.sql` first) with offline queue/cache. Applied after Dec 5/6 credits.
+- Manual net-profit adjustments: tap Net Profit card; category `"profit"` in same table (run `20261212000000_profit_adjustments.sql` too) — moves net profit only, expenses unchanged (`totalProfitAdjustment`).
 - Hosting: Vercel free tier at `trip-calculator-alpha.vercel.app`. `NEXT_PUBLIC_SITE_URL` set in Vercel env vars; free uptime monitor (cron-job.org) pings `/dashboard` every 5 min with "treat redirects as success" enabled to prevent Supabase free-tier pausing.
 - Supabase credentials are in `.env.local` (do not commit).

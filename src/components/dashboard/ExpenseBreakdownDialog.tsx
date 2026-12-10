@@ -1,22 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  ChevronDown,
-  Droplets,
-  Fuel,
-  Clock,
-  Minus,
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { ChevronDown, Droplets, Fuel, Clock } from "lucide-react";
 import {
   formatMoney,
   formatMoneyValue,
+  formatSignedMoney,
 } from "@/lib/format";
-import { parseAmountInput, sanitizeAmountInput } from "@/lib/numbers";
 import type { ExpenseAdjustment } from "@/lib/types";
 import { cn } from "@/lib/cn";
+import { AdjustmentEditor } from "./AdjustmentEditor";
 import {
   DISTANCE_UNIT,
   DEC5_ADJUSTMENT_DATE,
@@ -45,12 +38,6 @@ interface ExpenseBreakdownDialogProps {
   onClose: () => void;
 }
 
-function formatSignedMoney(value: number): string {
-  return value < 0
-    ? `-${formatMoney(Math.abs(value))}`
-    : `+${formatMoney(value)}`;
-}
-
 export function ExpenseBreakdownDialog({
   open,
   totalDistance,
@@ -71,19 +58,10 @@ export function ExpenseBreakdownDialog({
   const cancelRef = useRef<HTMLButtonElement | null>(null);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
   const [fuelExpanded, setFuelExpanded] = useState(false);
-  const [adjustType, setAdjustType] = useState<"add" | "minus">("add");
-  const [adjustAmount, setAdjustAmount] = useState("");
-  const [adjustReason, setAdjustReason] = useState("");
-  const [formError, setFormError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (open) {
       setFuelExpanded(false);
-      setAdjustType("add");
-      setAdjustAmount("");
-      setAdjustReason("");
-      setFormError(null);
     }
   }, [open]);
 
@@ -94,37 +72,6 @@ export function ExpenseBreakdownDialog({
     (total, item) => total + item.amount,
     0,
   );
-  const parsedAmount = parseAmountInput(adjustAmount);
-  const canSubmit =
-    !!onAddAdjustment &&
-    parsedAmount > 0 &&
-    adjustReason.trim() !== "" &&
-    !submitting &&
-    !adjustmentSaving;
-
-  async function handleSubmitAdjustment(event: React.FormEvent) {
-    event.preventDefault();
-    if (!onAddAdjustment) return;
-    const amount = parseAmountInput(adjustAmount);
-    const reason = adjustReason.trim();
-    if (amount <= 0) {
-      setFormError("Enter an amount greater than 0.");
-      return;
-    }
-    if (!reason) {
-      setFormError("Add a short reason for this adjustment.");
-      return;
-    }
-    setFormError(null);
-    setSubmitting(true);
-    try {
-      await onAddAdjustment(adjustType === "add" ? amount : -amount, reason);
-      setAdjustAmount("");
-      setAdjustReason("");
-    } finally {
-      setSubmitting(false);
-    }
-  }
 
   useEffect(() => {
     if (!open) {
@@ -268,169 +215,24 @@ export function ExpenseBreakdownDialog({
             ) : null}
 
             {fuelExpanded ? (
-              <div className="mt-2 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    Fuel adjustments — {periodLabel}
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-slate-400">
-                    Add or reduce fuel expense for this day, with a reason.
-                  </p>
-                </div>
-
-                {fuelAdjustments.length === 0 ? (
-                  <p className="text-xs text-slate-400">
-                    No manual adjustments for this day yet.
-                  </p>
-                ) : (
-                  <ul className="space-y-1.5">
-                    {fuelAdjustments.map((item) => (
-                      <li
-                        key={item.id}
-                        className="flex items-center justify-between gap-2 rounded-lg bg-white px-2.5 py-1.5 text-xs"
-                      >
-                        <span className="min-w-0 break-words font-medium text-slate-700">
-                          {item.reason || "Fuel adjustment"}
-                        </span>
-                        <span className="flex shrink-0 items-center gap-1.5">
-                          <span
-                            className={cn(
-                              "font-semibold tabular-nums",
-                              item.amount > 0
-                                ? "text-rose-600"
-                                : "text-emerald-600",
-                            )}
-                          >
-                            {formatSignedMoney(item.amount)}
-                          </span>
-                          {onRemoveAdjustment ? (
-                            <button
-                              type="button"
-                              disabled={adjustmentSaving || submitting}
-                              onClick={() => void onRemoveAdjustment(item.id)}
-                              className="rounded p-1 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40"
-                              aria-label={`Delete adjustment: ${item.reason || "Fuel adjustment"}`}
-                            >
-                              <Trash2 className="h-3.5 w-3.5" aria-hidden />
-                            </button>
-                          ) : null}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-
-                {fuelAdjustments.length > 0 ? (
-                  <div className="flex items-baseline justify-between gap-2 border-t border-slate-200 pt-2 text-xs">
-                    <span className="text-slate-500">
-                      Manual fuel adjustments
-                    </span>
-                    <span
-                      className={cn(
-                        "font-semibold tabular-nums",
-                        fuelAdjustmentTotal > 0
-                          ? "text-rose-600"
-                          : fuelAdjustmentTotal < 0
-                            ? "text-emerald-600"
-                            : "text-slate-700",
-                      )}
-                    >
-                      {formatSignedMoney(fuelAdjustmentTotal)}
-                    </span>
-                  </div>
-                ) : null}
-
-                {onAddAdjustment ? (
-                  <form onSubmit={handleSubmitAdjustment} className="space-y-2.5">
-                    <div
-                      className="grid grid-cols-2 gap-1 rounded-lg border border-slate-200 bg-white p-1"
-                      role="group"
-                      aria-label="Adjustment type"
-                    >
-                      <button
-                        type="button"
-                        aria-pressed={adjustType === "add"}
-                        onClick={() => setAdjustType("add")}
-                        className={cn(
-                          "flex items-center justify-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium transition",
-                          adjustType === "add"
-                            ? "bg-rose-600 text-white"
-                            : "text-slate-600 hover:bg-slate-50",
-                        )}
-                      >
-                        <Plus className="h-3.5 w-3.5" aria-hidden />
-                        Add expense
-                      </button>
-                      <button
-                        type="button"
-                        aria-pressed={adjustType === "minus"}
-                        onClick={() => setAdjustType("minus")}
-                        className={cn(
-                          "flex items-center justify-center gap-1 rounded-md px-2 py-1.5 text-xs font-medium transition",
-                          adjustType === "minus"
-                            ? "bg-emerald-600 text-white"
-                            : "text-slate-600 hover:bg-slate-50",
-                        )}
-                      >
-                        <Minus className="h-3.5 w-3.5" aria-hidden />
-                        Reduce expense
-                      </button>
-                    </div>
-
-                    <div className="grid grid-cols-[110px_1fr] gap-2">
-                      <label className="block">
-                        <span className="sr-only">Amount (BDT)</span>
-                        <input
-                          type="text"
-                          inputMode="decimal"
-                          value={adjustAmount}
-                          onChange={(event) =>
-                            setAdjustAmount(
-                              sanitizeAmountInput(event.target.value),
-                            )
-                          }
-                          placeholder="Amount ৳"
-                          className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm tabular-nums outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-                        />
-                      </label>
-                      <label className="block">
-                        <span className="sr-only">Reason</span>
-                        <input
-                          type="text"
-                          value={adjustReason}
-                          maxLength={200}
-                          onChange={(event) =>
-                            setAdjustReason(event.target.value)
-                          }
-                          placeholder="Reason (e.g. Extra fuel)"
-                          className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-                        />
-                      </label>
-                    </div>
-
-                    {formError ? (
-                      <p role="alert" className="text-xs text-rose-600">
-                        {formError}
-                      </p>
-                    ) : null}
-
-                    <button
-                      type="submit"
-                      disabled={!canSubmit}
-                      className="w-full rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      {submitting || adjustmentSaving
-                        ? "Adding…"
-                        : `Add ${adjustType === "add" ? "+" : "−"} adjustment`}
-                    </button>
-                    {!isOnline ? (
-                      <p className="text-[11px] text-slate-400">
-                        You&apos;re offline — this saves on this device and
-                        syncs when you reconnect.
-                      </p>
-                    ) : null}
-                  </form>
-                ) : null}
+              <div className="mt-2">
+                <AdjustmentEditor
+                  title={`Fuel adjustments — ${periodLabel}`}
+                  description="Add or reduce fuel expense for this day, with a reason."
+                  adjustments={fuelAdjustments}
+                  totalLabel="Manual fuel adjustments"
+                  emptyText="No manual adjustments for this day yet."
+                  fallbackReason="Fuel adjustment"
+                  addLabel="Add expense"
+                  reduceLabel="Reduce expense"
+                  reasonPlaceholder="Reason (e.g. Extra fuel)"
+                  positiveTone="expense"
+                  onAddAdjustment={onAddAdjustment}
+                  onRemoveAdjustment={onRemoveAdjustment}
+                  adjustmentSaving={adjustmentSaving}
+                  isOnline={isOnline}
+                  resetKey={open}
+                />
               </div>
             ) : null}
           </div>
