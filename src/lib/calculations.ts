@@ -59,7 +59,9 @@ export function calculateTripFinancials(
   const fuelCost = roundMoney(safeDistance * FUEL_RATE_PER_KM);
   const mobilCost = roundMoney(safeDistance * MOBIL_RATE_PER_KM);
   const subscriptionCost = roundMoney(safeDistance * SUBSCRIPTION_PER_KM);
-  const expense = roundMoney(fuelCost + mobilCost + subscriptionCost);
+  // Uber subscription is prepaid: tracked/shown via subscriptionCost, but
+  // never included in expense (and therefore not deducted from net profit).
+  const expense = roundMoney(fuelCost + mobilCost);
   const netProfit = roundMoney(safeFare - expense);
   const grossProfitPerKm = roundMoney(safeDivide(safeFare, safeDistance));
   return { expense, netProfit, grossProfitPerKm, fuelCost, mobilCost, subscriptionCost };
@@ -481,9 +483,11 @@ export function sumAdjustments(
 
 /**
  * Apply signed manual adjustments to a summary.
- * Expense categories (fuel/mobil/subscription): positive adds to that
- * expense category (and total expenses); negative reduces it. Net profit
- * moves the opposite way.
+ * Expense categories (fuel/mobil): positive adds to that expense category
+ * (and total expenses); negative reduces it. Net profit moves the
+ * opposite way.
+ * "subscription": tracking only (prepaid) — moves totalSubscription /
+ * totalSubscriptionAdjustment, but never total expenses or net profit.
  * "profit" category: positive adds to net profit directly, negative
  * reduces it; expenses are unchanged.
  */
@@ -498,10 +502,13 @@ export function applyExpenseAdjustments(
   const mobilAdjustment = sumAdjustments(adjustments, "mobil");
   const subscriptionAdjustment = sumAdjustments(adjustments, "subscription");
   const profitAdjustment = sumAdjustments(adjustments, "profit");
-  const totalAdjustment = roundMoney(
-    fuelAdjustment + mobilAdjustment + subscriptionAdjustment,
-  );
-  if (totalAdjustment === 0 && profitAdjustment === 0) {
+  // Subscription adjustments are excluded: prepaid, tracking only.
+  const totalAdjustment = roundMoney(fuelAdjustment + mobilAdjustment);
+  if (
+    totalAdjustment === 0 &&
+    profitAdjustment === 0 &&
+    subscriptionAdjustment === 0
+  ) {
     return summary;
   }
   const totalExpenses = roundMoney(summary.totalExpenses + totalAdjustment);

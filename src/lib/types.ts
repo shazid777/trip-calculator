@@ -106,7 +106,9 @@ export type ExpenseAdjustmentCategory =
 
 /**
  * Manual per-day correction. Signed.
- * Expense categories: positive adds expense, negative reduces it.
+ * Expense categories (fuel/mobil): positive adds expense, negative reduces it.
+ * "subscription": tracking only (prepaid) — never affects total expenses
+ * or net profit.
  * "profit": positive adds to net profit directly, negative reduces it
  * (expenses unchanged).
  */

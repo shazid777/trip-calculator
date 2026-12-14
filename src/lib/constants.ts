@@ -5,7 +5,8 @@ export const DEFAULT_EXPENSE_RATE = 8;
 export const FUEL_RATE_PER_KM = 6;
 export const MOBIL_RATE_PER_KM = 0.5;
 export const SUBSCRIPTION_PER_KM = 0.5;
-export const VARIABLE_EXPENSE_RATE_PER_KM = FUEL_RATE_PER_KM + MOBIL_RATE_PER_KM + SUBSCRIPTION_PER_KM;
+// Subscription is prepaid (tracking only) — excluded from expense totals.
+export const VARIABLE_EXPENSE_RATE_PER_KM = FUEL_RATE_PER_KM + MOBIL_RATE_PER_KM;
 
 export const DEC5_ADJUSTMENT_DATE = "2026-12-05";
 export const DEC5_FUEL_ADJUSTMENT = 140;

@@ -123,7 +123,7 @@ export function ExpenseBreakdownDialog({
       amount: totalSubscription,
       editorTitle: `Uber subscription adjustments — ${periodLabel}`,
       editorDescription:
-        "Add or reduce Uber subscription expense for this day, with a reason.",
+        "Track the Uber subscription amount for this day, with a reason. Paid in advance — this does not change total expenses or net profit.",
       totalLabel: "Manual subscription adjustments",
       emptyText: "No manual subscription adjustments for this day yet.",
       fallbackReason: "Subscription adjustment",
@@ -281,6 +281,14 @@ export function ExpenseBreakdownDialog({
               <span>Total expenses</span>
               <span className="tabular-nums">{formatMoney(totalExpenses)}</span>
             </div>
+            {totalSubscription !== 0 ? (
+              <div className="mt-2 flex items-baseline justify-between gap-2 text-xs text-slate-500">
+                <span>Uber subscription (prepaid — not included above)</span>
+                <span className="tabular-nums">
+                  {formatMoney(totalSubscription)}
+                </span>
+              </div>
+            ) : null}
             {selectedDate === DEC5_ADJUSTMENT_DATE ? (
               <div className="mt-2 flex items-baseline justify-between gap-2 text-xs text-slate-500">
                 <span>Previous addition (fuel)</span>

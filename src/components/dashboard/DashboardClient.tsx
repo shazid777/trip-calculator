@@ -330,7 +330,7 @@ export function DashboardClient({
           summary.grossProfitPerKm,
           "",
         ],
-        ["Subscription (BDT)", summary.totalSubscription],
+        ["Subscription — prepaid, not in expenses (BDT)", summary.totalSubscription],
         ["Fuel Adjustments (manual, BDT)", summary.totalFuelAdjustment],
         ["Mobil Adjustments (manual, BDT)", summary.totalMobilAdjustment],
         [
@@ -408,7 +408,10 @@ export function DashboardClient({
           monthlySummary.grossProfitPerKm,
           "",
         ],
-        ["Subscription (BDT)", monthlySummary.totalSubscription],
+        [
+          "Subscription — prepaid, not in expenses (BDT)",
+          monthlySummary.totalSubscription,
+        ],
         ["Fuel Adjustments (manual, BDT)", monthlySummary.totalFuelAdjustment],
         ["Mobil Adjustments (manual, BDT)", monthlySummary.totalMobilAdjustment],
         [

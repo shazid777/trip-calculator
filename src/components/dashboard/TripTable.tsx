@@ -22,9 +22,9 @@ interface TripTableProps {
   loading: boolean;
   loadError: string | null;
   expenseRate: number;
-  /** Adjusted day totals (incl. manual fuel/mobil/subscription/profit
-   * adjustments and Dec 5/6 credits). When given, the totals footer shows
-   * these instead of the raw per-trip sums. */
+  /** Adjusted day totals (incl. manual fuel/mobil/profit adjustments and
+   * Dec 5/6 credits; subscription is prepaid/tracking-only). When given,
+   * the totals footer shows these instead of the raw per-trip sums. */
   summary?: SummaryMetrics;
   onUpdate: (key: string, field: "distance" | "fare", raw: string) => void;
   onAdd: () => string;

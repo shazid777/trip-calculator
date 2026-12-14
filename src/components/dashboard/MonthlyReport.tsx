@@ -139,7 +139,7 @@ export function MonthlyReport({
           />
           <MetricTile
             icon={Clock}
-            label="Subscription"
+            label="Subscription (prepaid)"
             value={`${CURRENCY_SYMBOL}${formatMoneyValue(summary.totalSubscription)}`}
           />
           <MetricTile
