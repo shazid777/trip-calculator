@@ -3,7 +3,23 @@
 ## Overview
 Production-ready ride-sharing income/expense tracker for Bangladesh (BDT/KM). Next.js 16 App Router, Tailwind 4, Supabase Auth + RLS.
 
-## 2026-12-11 (today) — Summary
+## 2026-12-14 (today) — Summary
+
+Three features shipped, each committed and pushed to `origin/main` (Vercel auto-deploys):
+
+| Commit | Feature |
+|---|---|
+| `ec63131` | Manual per-day **mobil + Uber subscription** adjustments (± with reason, same editor as fuel) |
+| `435ba52` | Trip-table footer (desktop + mobile) shows **adjusted day totals** — expense deductions raise footer Net Profit |
+| `dd83d0e` | Uber subscription is **prepaid / tracking-only** — shown everywhere, never in Total Expenses or Net Profit |
+
+- **Manual adjustments now cover all expense rows:** tap **Total Expenses → Fuel / Mobil (oil) / Uber subscription row**. Fuel/Mobil ± moves that expense, total expenses, net profit (inversely), and profit/KM; subscription ± only moves the tracked subscription amount (§10). Signed amount + required reason, list with delete + subtotal (`AdjustmentEditor.tsx`), same Supabase `expense_adjustments` table + offline queues — **no new migration needed** (categories already allowed by the §6/§7 migrations).
+- **Deduction rule (confirmed & now visible in the trip table too):** deducting any expense raises Net Profit by the same amount, everywhere (cards, dialogs, monthly, history, CSV, trip-table footer + mobile totals strip, with an explanatory `Includes day adjustments vs trip rows…` note when the footer differs from the row sum).
+- **Expense model changed:** expenses = fuel 6 + mobil 0.5 = **6.5/KM**; Uber subscription 0.5/KM is accumulated/shown (`totalSubscription`, monthly `Subscription (prepaid)` tile, breakdown row) but excluded from expenses/profit because it was paid in advance. Historical days recompute under the new model.
+- **Verified:** `npm test` 25/25 · `npm run typecheck` · `npm run lint` · `npm run build` — all pass.
+- Details: §8–10 below.
+
+## 2026-12-11 — Summary
 
 Two features shipped, each committed and pushed to `origin/main` (Vercel auto-deploys):
 
@@ -104,22 +120,25 @@ Same ± editor as fuel, on the Net Profit card:
 - Category `"profit"` in the same `expense_adjustments` table/hook/offline queues: positive adds to net profit directly, negative reduces it; **expenses/fuel unchanged**. Applied by the same `applyExpenseAdjustments*` helpers; tracked as `totalProfitAdjustment` on `SummaryMetrics`/`DailyHistoryRow`; monthly totals, best-earning-day, and CSV exports include it. Net Profit card hint shows `Profit adj. ±৳… · tap to edit` when active.
 - DB: migration `20261212000000_profit_adjustments.sql` widens the category check to include `'profit'` (**run in Supabase SQL editor / `supabase db push`**, after the §6 migration).
 
-## 8. Manual Mobil + Uber Subscription Adjustments (2026-12-14, in working tree — not yet committed)
+## 8. Manual Mobil + Uber Subscription Adjustments (2026-12-14, commit `ec63131`)
 Same ± editor as fuel, now on all three expense rows in `ExpenseBreakdownDialog.tsx` (refactored to a sections-driven `ExpandableBreakdownRow`; one section expanded at a time):
 - Tap **Total Expenses → Mobil (oil) row** or **Uber subscription row** → signed amount + required reason, list with delete + subtotal; row hint shows `includes manual adjustments ±৳…`; totals section lists each non-empty category.
-- Categories `"mobil"` / `"subscription"` already existed in `ExpenseAdjustmentCategory`, the calculation helpers, and the DB check constraint (`20261211000000` + `20261212000000` migrations) — **no new migration needed**. `applyExpenseAdjustments*` moves that category's cost, total expenses, net profit (inverse), and profit/KM; monthly totals/best-day/CSV include them.
+- Categories `"mobil"` / `"subscription"` already existed in `ExpenseAdjustmentCategory`, the calculation helpers, and the DB check constraint (`20261211000000` + `20261212000000` migrations) — **no new migration needed**. `applyExpenseAdjustments*` moves that category's cost, total expenses, net profit (inverse), and profit/KM; monthly totals/best-day/CSV include them. *(Subscription half of this was superseded the same day by §10: tracking-only.)*
 - New tracked totals: `totalMobilAdjustment` / `totalSubscriptionAdjustment` on `SummaryMetrics`/`DailyHistoryRow` (`src/lib/types.ts`, all aggregate builders in `calculations.ts`). Daily + monthly CSV export both lines. Total Expenses card hint now joins non-zero parts, e.g. `Fuel +৳50 · Mobil −৳20 · tap to edit` (fallback `Tap to adjust`).
 - `ExpenseBreakdownDialog` `onAddAdjustment` now takes a `category` arg; `DashboardClient.tsx` passes it through to `addAdjustment`. Offline behavior unchanged (same hook/queues).
 - Tests: mobil ±, subscription ±, combined three-category day, monthly per-day mobil/subscription (+ best-day/profit-per-KM) in `tests/calculations.test.mts`. Verified: `npm test` 25/25 · `npm run typecheck` · `npm run lint` · `npm run build` — all pass.
 
-## 9. Trip-table footer uses adjusted day totals (2026-12-14)
-`TripTable` now accepts the adjusted daily `summary` from `DashboardClient`: the desktop `<tfoot>` Total row and a new mobile totals strip show `summary.totalExpenses` / `summary.netProfit` (manual fuel/mobil/subscription/profit adjustments + Dec 5/6 credits included), so deducting any expense raises the footer Net Profit by the same amount. When adjusted totals differ from the raw per-trip sums, a note explains the gap: `Includes day adjustments vs trip rows: expenses ±৳… · net profit ±৳…`. Verified: `npm test` 25/25 · typecheck · lint · build.
+## 9. Trip-table footer uses adjusted day totals (2026-12-14, commit `435ba52`)
+`TripTable` now accepts the adjusted daily `summary` from `DashboardClient`: the desktop `<tfoot>` Total row and a new mobile totals strip show `summary.totalExpenses` / `summary.netProfit` (manual fuel/mobil/profit adjustments + Dec 5/6 credits included; subscription tracking-only per §10), so deducting any expense raises the footer Net Profit by the same amount. When adjusted totals differ from the raw per-trip sums, a note explains the gap: `Includes day adjustments vs trip rows: expenses ±৳… · net profit ±৳…`. Verified: `npm test` 25/25 · typecheck · lint · build.
 
-## 10. Uber subscription is prepaid — tracking only, never in expenses (2026-12-14)
+## 10. Uber subscription is prepaid — tracking only, never in expenses (2026-12-14, commit `dd83d0e`)
 `calculateTripFinancials` now computes `expense = fuel + mobil` only (6.5/KM); `subscriptionCost` (0.5/KM) is still calculated and shown everywhere (`totalSubscription` daily/monthly, breakdown row, monthly tile) but is **never** included in `totalExpenses`/`netProfit`/`profitPerKm`. Manual `"subscription"` adjustments likewise only move `totalSubscription`/`totalSubscriptionAdjustment` — `applyExpenseAdjustments` excludes them from `totalAdjustment` (early-return now also checks `subscriptionAdjustment` so tracking-only adjustments still record). UI: breakdown totals section adds `Uber subscription (prepaid — not included above) ৳…`; subscription editor copy says tracking-only; monthly tile renamed `Subscription (prepaid)`; Total Expenses card hint no longer lists Uber-subs adjustments; CSV line renamed `Subscription — prepaid, not in expenses (BDT)`. `VARIABLE_EXPENSE_RATE_PER_KM` = fuel + mobil = 6.5. Tests updated (new model + tracking-only subscription cases). Verified: `npm test` 25/25 · typecheck · lint · build.
 
 ## Git Status
-Up to date as of 2026-12-11: `main` in sync with `origin/main`, working tree clean.
+Up to date as of 2026-12-14: `main` in sync with `origin/main`, working tree clean.
+- `dd83d0e` (2026-12-14) — Exclude prepaid Uber subscription from expenses (tracking only)
+- `435ba52` (2026-12-14) — Show adjusted day totals in trip-table footer (expense deductions move net profit)
+- `ec63131` (2026-12-14) — Add manual mobil and Uber subscription adjustments (same +/- editor as fuel)
 - `baa9cc5` (2026-12-11) — Add manual net-profit adjustments via Net Profit card
 - `83beceb` (2026-12-11) — Add avg trip value and manual per-day fuel adjustments with reasons
 - Vercel auto-deploys on push to `main`.
@@ -132,11 +151,11 @@ Up to date as of 2026-12-11: `main` in sync with `origin/main`, working tree cle
 - `npm test` — Run calculation + input tests
 
 ## Key Context for Next Session
-- Expense is now per-km: fuel 6 + mobil 0.5 + subscription 0.5 = 7tk/KM.
+- Expense is now per-km: fuel 6 + mobil 0.5 = **6.5/KM in expenses**; Uber subscription 0.5/KM is prepaid — tracked/shown (`totalSubscription`) but **never** included in total expenses/net profit (§10, supersedes the 7tk/KM model in §1).
 - Dec 5 has a special ৳140 fuel credit (deducted from expenses, added to net profit); Dec 6 has a ৳145 previous-fuel carry-forward credit.
 - Offline mode is active: service worker + localStorage cache + sync queue.
 - Avg Trip Value = fare ÷ trips (daily card, monthly tile/history column, CSV). Manual per-day fuel adjustments: tap Total Expenses → Fuel row; signed amount + reason, stored in Supabase `expense_adjustments` (run migration `20261211000000_expense_adjustments.sql` first) with offline queue/cache. Applied after Dec 5/6 credits.
 - Manual net-profit adjustments: tap Net Profit card; category `"profit"` in same table (run `20261212000000_profit_adjustments.sql` too) — moves net profit only, expenses unchanged (`totalProfitAdjustment`).
-- Manual mobil + Uber subscription adjustments (§8, 2026-12-14): tap Total Expenses → Mobil/Uber subscription row; categories `"mobil"`/`"subscription"` (`totalMobilAdjustment`/`totalSubscriptionAdjustment`) — same table/offline queues, no new migration needed (existing check constraint already allows them).
+- Manual mobil + Uber subscription adjustments (§8–10, 2026-12-14): tap Total Expenses → Mobil/Uber subscription row; categories `"mobil"`/`"subscription"` (`totalMobilAdjustment`/`totalSubscriptionAdjustment`) — same table/offline queues, no new migration needed (existing check constraint already allows them). Mobil ± moves expenses/profit inversely; subscription ± is tracking-only (prepaid, §10). Trip-table footer/mobile totals also show adjusted day totals (§9).
 - Hosting: Vercel free tier at `trip-calculator-alpha.vercel.app`. `NEXT_PUBLIC_SITE_URL` set in Vercel env vars; free uptime monitor (cron-job.org) pings `/dashboard` every 5 min with "treat redirects as success" enabled to prevent Supabase free-tier pausing.
 - Supabase credentials are in `.env.local` (do not commit).
