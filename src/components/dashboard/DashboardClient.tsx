@@ -332,6 +332,11 @@ export function DashboardClient({
         ],
         ["Subscription (BDT)", summary.totalSubscription],
         ["Fuel Adjustments (manual, BDT)", summary.totalFuelAdjustment],
+        ["Mobil Adjustments (manual, BDT)", summary.totalMobilAdjustment],
+        [
+          "Subscription Adjustments (manual, BDT)",
+          summary.totalSubscriptionAdjustment,
+        ],
         ["Profit Adjustments (manual, BDT)", summary.totalProfitAdjustment],
         ["Average KM per Trip", summary.averageKmPerTrip],
         ["Average Trip Value (BDT)", summary.averageTripValue],
@@ -405,7 +410,15 @@ export function DashboardClient({
         ],
         ["Subscription (BDT)", monthlySummary.totalSubscription],
         ["Fuel Adjustments (manual, BDT)", monthlySummary.totalFuelAdjustment],
-        ["Profit Adjustments (manual, BDT)", monthlySummary.totalProfitAdjustment],
+        ["Mobil Adjustments (manual, BDT)", monthlySummary.totalMobilAdjustment],
+        [
+          "Subscription Adjustments (manual, BDT)",
+          monthlySummary.totalSubscriptionAdjustment,
+        ],
+        [
+          "Profit Adjustments (manual, BDT)",
+          monthlySummary.totalProfitAdjustment,
+        ],
         ["Total Trips", monthlySummary.tripCount],
         ["Average KM per Trip", monthlySummary.averageKmPerTrip],
         ["Average Trip Value (BDT)", monthlySummary.averageTripValue],
@@ -542,7 +555,9 @@ export function DashboardClient({
         totalSubscription={summary.totalSubscription}
         totalExpenses={summary.totalExpenses}
         adjustments={dailyAdjustments}
-        onAddAdjustment={(amount, reason) => addAdjustment(amount, reason, "fuel")}
+        onAddAdjustment={(amount, reason, category) =>
+          addAdjustment(amount, reason, category)
+        }
         onRemoveAdjustment={(id) => removeAdjustment(id)}
         adjustmentSaving={adjustmentSaving}
         isOnline={isOnline}

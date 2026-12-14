@@ -59,6 +59,23 @@ export function SummaryCards({
         ? "loss"
         : "default";
 
+  const expenseAdjustmentParts = (
+    [
+      ["Fuel", summary.totalFuelAdjustment],
+      ["Mobil", summary.totalMobilAdjustment],
+      ["Uber subs", summary.totalSubscriptionAdjustment],
+    ] as const
+  )
+    .filter(([, value]) => value !== 0)
+    .map(
+      ([label, value]) =>
+        `${label} ${value > 0 ? "+" : "−"}${formatMoney(Math.abs(value))}`,
+    );
+  const expenseHint =
+    expenseAdjustmentParts.length > 0
+      ? `${expenseAdjustmentParts.join(" · ")} · tap to edit`
+      : "Tap to adjust";
+
   const cards: CardConfig[] = [
     {
       label: "Total Distance",
@@ -87,10 +104,7 @@ export function SummaryCards({
     {
       label: "Total Expenses",
       value: formatMoney(summary.totalExpenses),
-      hint:
-        summary.totalFuelAdjustment !== 0
-          ? `Fuel adj. ${summary.totalFuelAdjustment > 0 ? "+" : "−"}${formatMoney(Math.abs(summary.totalFuelAdjustment))} · tap to edit`
-          : "Tap fuel to adjust",
+      hint: expenseHint,
       icon: Fuel,
       clickable: true,
       onClick: onExpenseClick,

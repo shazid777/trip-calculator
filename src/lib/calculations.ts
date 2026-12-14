@@ -102,6 +102,8 @@ export function summarizeTrips(trips: CalculableTrip[]): SummaryMetrics {
     totalMobil: roundMoney(totalMobil),
     totalSubscription: roundMoney(totalSubscription),
     totalFuelAdjustment: 0,
+    totalMobilAdjustment: 0,
+    totalSubscriptionAdjustment: 0,
     totalProfitAdjustment: 0,
     netProfit,
     grossProfitPerKm: roundMoney(safeDivide(roundedFare, roundedDistance)),
@@ -142,6 +144,8 @@ export function groupTripsByDate(
         totalMobil: metrics.totalMobil,
         totalSubscription: metrics.totalSubscription,
         totalFuelAdjustment: metrics.totalFuelAdjustment,
+        totalMobilAdjustment: metrics.totalMobilAdjustment,
+        totalSubscriptionAdjustment: metrics.totalSubscriptionAdjustment,
         totalProfitAdjustment: metrics.totalProfitAdjustment,
         netProfit: metrics.netProfit,
         grossProfitPerKm: metrics.grossProfitPerKm,
@@ -164,6 +168,11 @@ export function summarizeMonth(trips: DatedCalculableTrip[]): MonthlySummary {
     totalSubscription: accumulator.totalSubscription + day.totalSubscription,
     totalFuelAdjustment:
       accumulator.totalFuelAdjustment + (day.totalFuelAdjustment ?? 0),
+    totalMobilAdjustment:
+      accumulator.totalMobilAdjustment + (day.totalMobilAdjustment ?? 0),
+    totalSubscriptionAdjustment:
+      accumulator.totalSubscriptionAdjustment +
+      (day.totalSubscriptionAdjustment ?? 0),
     totalProfitAdjustment:
       accumulator.totalProfitAdjustment + (day.totalProfitAdjustment ?? 0),
     averageKmPerTrip: 0,
@@ -180,6 +189,8 @@ export function summarizeMonth(trips: DatedCalculableTrip[]): MonthlySummary {
     totalMobil: 0,
     totalSubscription: 0,
     totalFuelAdjustment: 0,
+    totalMobilAdjustment: 0,
+    totalSubscriptionAdjustment: 0,
     totalProfitAdjustment: 0,
     averageKmPerTrip: 0,
     averageTripValue: 0,
@@ -269,6 +280,11 @@ export function applyDec5FuelAdjustmentToMonthly(
       totalSubscription: accumulator.totalSubscription + day.totalSubscription,
       totalFuelAdjustment:
         accumulator.totalFuelAdjustment + (day.totalFuelAdjustment ?? 0),
+      totalMobilAdjustment:
+        accumulator.totalMobilAdjustment + (day.totalMobilAdjustment ?? 0),
+      totalSubscriptionAdjustment:
+        accumulator.totalSubscriptionAdjustment +
+        (day.totalSubscriptionAdjustment ?? 0),
       totalProfitAdjustment:
         accumulator.totalProfitAdjustment + (day.totalProfitAdjustment ?? 0),
       averageKmPerTrip: 0,
@@ -286,6 +302,8 @@ export function applyDec5FuelAdjustmentToMonthly(
       totalMobil: 0,
       totalSubscription: 0,
       totalFuelAdjustment: 0,
+      totalMobilAdjustment: 0,
+      totalSubscriptionAdjustment: 0,
       totalProfitAdjustment: 0,
       averageKmPerTrip: 0,
       averageTripValue: 0,
@@ -379,6 +397,11 @@ export function applyDec6FuelAdjustmentToMonthly(
       totalSubscription: accumulator.totalSubscription + day.totalSubscription,
       totalFuelAdjustment:
         accumulator.totalFuelAdjustment + (day.totalFuelAdjustment ?? 0),
+      totalMobilAdjustment:
+        accumulator.totalMobilAdjustment + (day.totalMobilAdjustment ?? 0),
+      totalSubscriptionAdjustment:
+        accumulator.totalSubscriptionAdjustment +
+        (day.totalSubscriptionAdjustment ?? 0),
       totalProfitAdjustment:
         accumulator.totalProfitAdjustment + (day.totalProfitAdjustment ?? 0),
       averageKmPerTrip: 0,
@@ -396,6 +419,8 @@ export function applyDec6FuelAdjustmentToMonthly(
       totalMobil: 0,
       totalSubscription: 0,
       totalFuelAdjustment: 0,
+      totalMobilAdjustment: 0,
+      totalSubscriptionAdjustment: 0,
       totalProfitAdjustment: 0,
       averageKmPerTrip: 0,
       averageTripValue: 0,
@@ -493,6 +518,12 @@ export function applyExpenseAdjustments(
     totalFuelAdjustment: roundMoney(
       (summary.totalFuelAdjustment ?? 0) + fuelAdjustment,
     ),
+    totalMobilAdjustment: roundMoney(
+      (summary.totalMobilAdjustment ?? 0) + mobilAdjustment,
+    ),
+    totalSubscriptionAdjustment: roundMoney(
+      (summary.totalSubscriptionAdjustment ?? 0) + subscriptionAdjustment,
+    ),
     totalProfitAdjustment: roundMoney(
       (summary.totalProfitAdjustment ?? 0) + profitAdjustment,
     ),
@@ -514,6 +545,11 @@ function recomputeMonthlyFromDays(days: DailyHistoryRow[]): MonthlySummary {
       totalSubscription: accumulator.totalSubscription + day.totalSubscription,
       totalFuelAdjustment:
         accumulator.totalFuelAdjustment + (day.totalFuelAdjustment ?? 0),
+      totalMobilAdjustment:
+        accumulator.totalMobilAdjustment + (day.totalMobilAdjustment ?? 0),
+      totalSubscriptionAdjustment:
+        accumulator.totalSubscriptionAdjustment +
+        (day.totalSubscriptionAdjustment ?? 0),
       totalProfitAdjustment:
         accumulator.totalProfitAdjustment + (day.totalProfitAdjustment ?? 0),
       averageKmPerTrip: 0,
@@ -531,6 +567,8 @@ function recomputeMonthlyFromDays(days: DailyHistoryRow[]): MonthlySummary {
       totalMobil: 0,
       totalSubscription: 0,
       totalFuelAdjustment: 0,
+      totalMobilAdjustment: 0,
+      totalSubscriptionAdjustment: 0,
       totalProfitAdjustment: 0,
       averageKmPerTrip: 0,
       averageTripValue: 0,
@@ -595,6 +633,8 @@ export function applyExpenseAdjustmentsToMonthly(
         totalMobil: day.totalMobil,
         totalSubscription: day.totalSubscription,
         totalFuelAdjustment: day.totalFuelAdjustment ?? 0,
+        totalMobilAdjustment: day.totalMobilAdjustment ?? 0,
+        totalSubscriptionAdjustment: day.totalSubscriptionAdjustment ?? 0,
         totalProfitAdjustment: day.totalProfitAdjustment ?? 0,
         netProfit: day.netProfit,
         grossProfitPerKm: day.grossProfitPerKm,
@@ -608,6 +648,8 @@ export function applyExpenseAdjustmentsToMonthly(
       totalMobil: adjusted.totalMobil,
       totalSubscription: adjusted.totalSubscription,
       totalFuelAdjustment: adjusted.totalFuelAdjustment,
+      totalMobilAdjustment: adjusted.totalMobilAdjustment,
+      totalSubscriptionAdjustment: adjusted.totalSubscriptionAdjustment,
       totalProfitAdjustment: adjusted.totalProfitAdjustment,
       totalExpenses: adjusted.totalExpenses,
       netProfit: adjusted.netProfit,

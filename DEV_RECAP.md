@@ -104,6 +104,14 @@ Same ± editor as fuel, on the Net Profit card:
 - Category `"profit"` in the same `expense_adjustments` table/hook/offline queues: positive adds to net profit directly, negative reduces it; **expenses/fuel unchanged**. Applied by the same `applyExpenseAdjustments*` helpers; tracked as `totalProfitAdjustment` on `SummaryMetrics`/`DailyHistoryRow`; monthly totals, best-earning-day, and CSV exports include it. Net Profit card hint shows `Profit adj. ±৳… · tap to edit` when active.
 - DB: migration `20261212000000_profit_adjustments.sql` widens the category check to include `'profit'` (**run in Supabase SQL editor / `supabase db push`**, after the §6 migration).
 
+## 8. Manual Mobil + Uber Subscription Adjustments (2026-12-14, in working tree — not yet committed)
+Same ± editor as fuel, now on all three expense rows in `ExpenseBreakdownDialog.tsx` (refactored to a sections-driven `ExpandableBreakdownRow`; one section expanded at a time):
+- Tap **Total Expenses → Mobil (oil) row** or **Uber subscription row** → signed amount + required reason, list with delete + subtotal; row hint shows `includes manual adjustments ±৳…`; totals section lists each non-empty category.
+- Categories `"mobil"` / `"subscription"` already existed in `ExpenseAdjustmentCategory`, the calculation helpers, and the DB check constraint (`20261211000000` + `20261212000000` migrations) — **no new migration needed**. `applyExpenseAdjustments*` moves that category's cost, total expenses, net profit (inverse), and profit/KM; monthly totals/best-day/CSV include them.
+- New tracked totals: `totalMobilAdjustment` / `totalSubscriptionAdjustment` on `SummaryMetrics`/`DailyHistoryRow` (`src/lib/types.ts`, all aggregate builders in `calculations.ts`). Daily + monthly CSV export both lines. Total Expenses card hint now joins non-zero parts, e.g. `Fuel +৳50 · Mobil −৳20 · tap to edit` (fallback `Tap to adjust`).
+- `ExpenseBreakdownDialog` `onAddAdjustment` now takes a `category` arg; `DashboardClient.tsx` passes it through to `addAdjustment`. Offline behavior unchanged (same hook/queues).
+- Tests: mobil ±, subscription ±, combined three-category day, monthly per-day mobil/subscription (+ best-day/profit-per-KM) in `tests/calculations.test.mts`. Verified: `npm test` 25/25 · `npm run typecheck` · `npm run lint` · `npm run build` — all pass.
+
 ## Git Status
 Up to date as of 2026-12-11: `main` in sync with `origin/main`, working tree clean.
 - `baa9cc5` (2026-12-11) — Add manual net-profit adjustments via Net Profit card
@@ -123,5 +131,6 @@ Up to date as of 2026-12-11: `main` in sync with `origin/main`, working tree cle
 - Offline mode is active: service worker + localStorage cache + sync queue.
 - Avg Trip Value = fare ÷ trips (daily card, monthly tile/history column, CSV). Manual per-day fuel adjustments: tap Total Expenses → Fuel row; signed amount + reason, stored in Supabase `expense_adjustments` (run migration `20261211000000_expense_adjustments.sql` first) with offline queue/cache. Applied after Dec 5/6 credits.
 - Manual net-profit adjustments: tap Net Profit card; category `"profit"` in same table (run `20261212000000_profit_adjustments.sql` too) — moves net profit only, expenses unchanged (`totalProfitAdjustment`).
+- Manual mobil + Uber subscription adjustments (§8, 2026-12-14): tap Total Expenses → Mobil/Uber subscription row; categories `"mobil"`/`"subscription"` (`totalMobilAdjustment`/`totalSubscriptionAdjustment`) — same table/offline queues, no new migration needed (existing check constraint already allows them).
 - Hosting: Vercel free tier at `trip-calculator-alpha.vercel.app`. `NEXT_PUBLIC_SITE_URL` set in Vercel env vars; free uptime monitor (cron-job.org) pings `/dashboard` every 5 min with "treat redirects as success" enabled to prevent Supabase free-tier pausing.
 - Supabase credentials are in `.env.local` (do not commit).

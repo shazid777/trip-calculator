@@ -38,6 +38,8 @@ export interface SummaryMetrics {
   totalMobil: number;
   totalSubscription: number;
   totalFuelAdjustment: number;
+  totalMobilAdjustment: number;
+  totalSubscriptionAdjustment: number;
   totalProfitAdjustment: number;
   netProfit: number;
   grossProfitPerKm: number;
@@ -55,6 +57,8 @@ export interface DailyHistoryRow {
   totalMobil: number;
   totalSubscription: number;
   totalFuelAdjustment: number;
+  totalMobilAdjustment: number;
+  totalSubscriptionAdjustment: number;
   totalProfitAdjustment: number;
   netProfit: number;
   grossProfitPerKm: number;

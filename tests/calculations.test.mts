@@ -47,6 +47,8 @@ test("Test Case 3: daily totals, averages, and profit per KM", () => {
   assert.equal(summary.averageKmPerTrip, 7.5);
   assert.equal(summary.averageTripValue, 200);
   assert.equal(summary.totalFuelAdjustment, 0);
+  assert.equal(summary.totalMobilAdjustment, 0);
+  assert.equal(summary.totalSubscriptionAdjustment, 0);
   assert.equal(summary.profitPerKm, 19.67);
   assert.equal(summary.grossProfitPerKm, 26.67);
 });
@@ -288,4 +290,113 @@ test("Manual profit adjustments apply per day in the monthly summary", () => {
   assert.equal(adjusted.totalProfitAdjustment, 500);
   assert.equal(adjusted.netProfit, 1075);
   assert.equal(adjusted.bestEarningDay?.date, "2026-01-01");
+});
+
+test("Manual mobil adjustments move mobil, expenses and net profit", () => {
+  const base = summarizeTrips([
+    { distance: 10, fare: 250, expense_rate: 8 },
+  ]);
+  assert.equal(base.totalMobil, 5);
+  assert.equal(base.totalExpenses, 70);
+  assert.equal(base.netProfit, 180);
+
+  const added = applyExpenseAdjustments(base, [
+    { category: "mobil", amount: 200 },
+  ]);
+  assert.equal(added.totalMobil, 205);
+  assert.equal(added.totalExpenses, 270);
+  assert.equal(added.netProfit, -20);
+  assert.equal(added.totalMobilAdjustment, 200);
+  assert.equal(added.totalFuelAdjustment, 0);
+  assert.equal(added.totalSubscriptionAdjustment, 0);
+  assert.equal(added.profitPerKm, -2);
+
+  const reduced = applyExpenseAdjustments(base, [
+    { category: "mobil", amount: -5 },
+  ]);
+  assert.equal(reduced.totalMobil, 0);
+  assert.equal(reduced.totalExpenses, 65);
+  assert.equal(reduced.netProfit, 185);
+  assert.equal(reduced.totalMobilAdjustment, -5);
+});
+
+test("Manual subscription adjustments move subscription, expenses and net profit", () => {
+  const base = summarizeTrips([
+    { distance: 10, fare: 250, expense_rate: 8 },
+  ]);
+  assert.equal(base.totalSubscription, 5);
+
+  const added = applyExpenseAdjustments(base, [
+    { category: "subscription", amount: 58.33 },
+  ]);
+  assert.equal(added.totalSubscription, 63.33);
+  assert.equal(added.totalExpenses, 128.33);
+  assert.equal(added.netProfit, 121.67);
+  assert.equal(added.totalSubscriptionAdjustment, 58.33);
+  assert.equal(added.totalFuelAdjustment, 0);
+  assert.equal(added.totalMobilAdjustment, 0);
+
+  const reduced = applyExpenseAdjustments(base, [
+    { category: "subscription", amount: -5 },
+  ]);
+  assert.equal(reduced.totalSubscription, 0);
+  assert.equal(reduced.totalExpenses, 65);
+  assert.equal(reduced.netProfit, 185);
+  assert.equal(reduced.totalSubscriptionAdjustment, -5);
+});
+
+test("Fuel, mobil and subscription adjustments combine in one day", () => {
+  const base = summarizeTrips([
+    { distance: 10, fare: 250, expense_rate: 8 },
+  ]);
+
+  const combined = applyExpenseAdjustments(base, [
+    { category: "fuel", amount: 20 },
+    { category: "mobil", amount: 10 },
+    { category: "subscription", amount: -5 },
+  ]);
+  assert.equal(combined.totalFuel, 80);
+  assert.equal(combined.totalMobil, 15);
+  assert.equal(combined.totalSubscription, 0);
+  assert.equal(combined.totalExpenses, 95);
+  assert.equal(combined.netProfit, 155);
+  assert.equal(combined.totalFuelAdjustment, 20);
+  assert.equal(combined.totalMobilAdjustment, 10);
+  assert.equal(combined.totalSubscriptionAdjustment, -5);
+});
+
+test("Mobil and subscription adjustments apply per day in the monthly summary", () => {
+  const monthly = summarizeMonth([
+    { trip_date: "2026-01-01", distance: 5, fare: 150, expense_rate: 8 },
+    { trip_date: "2026-01-01", distance: 10, fare: 250, expense_rate: 8 },
+    { trip_date: "2026-01-03", distance: 20, fare: 600, expense_rate: 8 },
+  ]);
+
+  const adjusted = applyExpenseAdjustmentsToMonthly(monthly, [
+    { adjustment_date: "2026-01-01", category: "mobil", amount: 100 },
+    { adjustment_date: "2026-01-01", category: "subscription", amount: -7.5 },
+    { adjustment_date: "2026-01-03", category: "subscription", amount: 40 },
+  ]);
+
+  // Jan 1 base: fare 400, expenses 105 (fuel 90, mobil 7.5, subs 7.5), net 295.
+  assert.equal(adjusted.days[0].totalMobil, 107.5);
+  assert.equal(adjusted.days[0].totalSubscription, 0);
+  assert.equal(adjusted.days[0].totalExpenses, 197.5);
+  assert.equal(adjusted.days[0].netProfit, 202.5);
+  assert.equal(adjusted.days[0].totalMobilAdjustment, 100);
+  assert.equal(adjusted.days[0].totalSubscriptionAdjustment, -7.5);
+  // Jan 3 base: fare 600, expenses 140, net 460.
+  assert.equal(adjusted.days[1].totalSubscription, 50);
+  assert.equal(adjusted.days[1].totalExpenses, 180);
+  assert.equal(adjusted.days[1].netProfit, 420);
+  assert.equal(adjusted.days[1].totalSubscriptionAdjustment, 40);
+
+  assert.equal(adjusted.totalMobil, 117.5);
+  assert.equal(adjusted.totalSubscription, 50);
+  assert.equal(adjusted.totalMobilAdjustment, 100);
+  assert.equal(adjusted.totalSubscriptionAdjustment, 32.5);
+  assert.equal(adjusted.totalExpenses, 377.5);
+  assert.equal(adjusted.netProfit, 622.5);
+  assert.equal(adjusted.profitPerKm, 17.79);
+  assert.equal(adjusted.bestEarningDay?.date, "2026-01-03");
 });
