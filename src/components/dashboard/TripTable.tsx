@@ -9,8 +9,9 @@ import {
   Trash2,
 } from "lucide-react";
 import type { TripRow } from "@/hooks/useDailyTrips";
+import type { SummaryMetrics } from "@/lib/types";
 import { calculateTripFinancials, roundMoney, safeDivide } from "@/lib/calculations";
-import { formatMoney, formatNumber, formatProfitPerKm } from "@/lib/format";
+import { formatMoney, formatNumber, formatProfitPerKm, formatSignedMoney } from "@/lib/format";
 import { CURRENCY_SYMBOL, DISTANCE_UNIT } from "@/lib/constants";
 import { parseAmountInput } from "@/lib/numbers";
 import { cn } from "@/lib/cn";
@@ -21,6 +22,10 @@ interface TripTableProps {
   loading: boolean;
   loadError: string | null;
   expenseRate: number;
+  /** Adjusted day totals (incl. manual fuel/mobil/subscription/profit
+   * adjustments and Dec 5/6 credits). When given, the totals footer shows
+   * these instead of the raw per-trip sums. */
+  summary?: SummaryMetrics;
   onUpdate: (key: string, field: "distance" | "fare", raw: string) => void;
   onAdd: () => string;
   onDelete: (key: string) => Promise<void>;
@@ -47,6 +52,7 @@ export function TripTable({
   loading,
   loadError,
   expenseRate,
+  summary,
   onUpdate,
   onAdd,
   onDelete,
@@ -88,6 +94,23 @@ export function TripTable({
     },
     [totals],
   );
+
+  // Footer shows the adjusted day totals when provided (manual per-day
+  // adjustments + Dec 5/6 credits are already deducted/added in `summary`),
+  // so deducting an expense here raises the footer Net Profit by the same
+  // amount. `adjustmentDelta` explains any gap vs. the raw row sums.
+  const displayTotals = summary
+    ? {
+        distance: summary.totalDistance,
+        fare: summary.totalFare,
+        expense: summary.totalExpenses,
+        netProfit: summary.netProfit,
+      }
+    : totals;
+  const expenseDelta = roundMoney(displayTotals.expense - totals.expense);
+  const netProfitDelta = roundMoney(displayTotals.netProfit - totals.netProfit);
+  const hasAdjustmentDelta = expenseDelta !== 0 || netProfitDelta !== 0;
+  const adjustmentNote = `Includes day adjustments vs trip rows: expenses ${formatSignedMoney(expenseDelta)} · net profit ${formatSignedMoney(netProfitDelta)}`;
 
   useEffect(() => {
     if (!focusTarget) {
@@ -412,29 +435,39 @@ export function TripTable({
                 <tr className="bg-slate-50 text-sm font-semibold text-slate-800">
                   <td className="px-4 py-3">Total</td>
                   <td className="px-3 py-3 text-right tabular-nums">
-                    {formatNumber(totals.distance)} {DISTANCE_UNIT}
+                    {formatNumber(displayTotals.distance)} {DISTANCE_UNIT}
                   </td>
                   <td className="px-3 py-3 text-right tabular-nums">
-                    {formatMoney(totals.fare)}
+                    {formatMoney(displayTotals.fare)}
                   </td>
                   <td className="px-3 py-3 text-right tabular-nums">
-                    {formatMoney(totals.expense)}
+                    {formatMoney(displayTotals.expense)}
                   </td>
                   <td
                     className={cn(
                       "px-3 py-3 text-right tabular-nums",
-                      totals.netProfit < 0
+                      displayTotals.netProfit < 0
                         ? "text-rose-600"
                         : "text-emerald-600",
                     )}
                   >
-                    {formatMoney(totals.netProfit)}
+                    {formatMoney(displayTotals.netProfit)}
                   </td>
                   <td className="px-3 py-3 text-right tabular-nums text-slate-700">
                     {formatProfitPerKm(totalsGrossPerKm)}
                   </td>
                   <td />
                 </tr>
+                {hasAdjustmentDelta ? (
+                  <tr className="bg-slate-50">
+                    <td
+                      colSpan={7}
+                      className="px-4 pb-3 pt-0 text-right text-[11px] font-normal text-slate-400"
+                    >
+                      {adjustmentNote}
+                    </td>
+                  </tr>
+                ) : null}
               </tfoot>
             </table>
           </div>
@@ -579,6 +612,44 @@ export function TripTable({
                 </div>
               ),
             )}
+            <div className="rounded-xl bg-slate-50 p-3 text-sm font-semibold text-slate-800">
+              <div className="flex items-baseline justify-between gap-2">
+                <span>Total distance</span>
+                <span className="tabular-nums">
+                  {formatNumber(displayTotals.distance)} {DISTANCE_UNIT}
+                </span>
+              </div>
+              <div className="mt-1 flex items-baseline justify-between gap-2">
+                <span>Total fare</span>
+                <span className="tabular-nums">
+                  {formatMoney(displayTotals.fare)}
+                </span>
+              </div>
+              <div className="mt-1 flex items-baseline justify-between gap-2">
+                <span>Total expense</span>
+                <span className="tabular-nums">
+                  {formatMoney(displayTotals.expense)}
+                </span>
+              </div>
+              <div className="mt-1 flex items-baseline justify-between gap-2">
+                <span>Net profit</span>
+                <span
+                  className={cn(
+                    "tabular-nums",
+                    displayTotals.netProfit < 0
+                      ? "text-rose-600"
+                      : "text-emerald-600",
+                  )}
+                >
+                  {formatMoney(displayTotals.netProfit)}
+                </span>
+              </div>
+              {hasAdjustmentDelta ? (
+                <p className="mt-1.5 text-right text-[11px] font-normal text-slate-400">
+                  {adjustmentNote}
+                </p>
+              ) : null}
+            </div>
           </div>
         </>
       )}

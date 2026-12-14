@@ -112,6 +112,9 @@ Same ± editor as fuel, now on all three expense rows in `ExpenseBreakdownDialog
 - `ExpenseBreakdownDialog` `onAddAdjustment` now takes a `category` arg; `DashboardClient.tsx` passes it through to `addAdjustment`. Offline behavior unchanged (same hook/queues).
 - Tests: mobil ±, subscription ±, combined three-category day, monthly per-day mobil/subscription (+ best-day/profit-per-KM) in `tests/calculations.test.mts`. Verified: `npm test` 25/25 · `npm run typecheck` · `npm run lint` · `npm run build` — all pass.
 
+## 9. Trip-table footer uses adjusted day totals (2026-12-14)
+`TripTable` now accepts the adjusted daily `summary` from `DashboardClient`: the desktop `<tfoot>` Total row and a new mobile totals strip show `summary.totalExpenses` / `summary.netProfit` (manual fuel/mobil/subscription/profit adjustments + Dec 5/6 credits included), so deducting any expense raises the footer Net Profit by the same amount. When adjusted totals differ from the raw per-trip sums, a note explains the gap: `Includes day adjustments vs trip rows: expenses ±৳… · net profit ±৳…`. Verified: `npm test` 25/25 · typecheck · lint · build.
+
 ## Git Status
 Up to date as of 2026-12-11: `main` in sync with `origin/main`, working tree clean.
 - `baa9cc5` (2026-12-11) — Add manual net-profit adjustments via Net Profit card

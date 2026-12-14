@@ -509,6 +509,7 @@ export function DashboardClient({
           loading={dailyLoading}
           loadError={dailyError}
           expenseRate={expenseRate}
+          summary={summary}
           onUpdate={updateRow}
           onAdd={addRow}
           onDelete={removeRow}
