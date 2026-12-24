@@ -109,7 +109,7 @@ export function ExpenseBreakdownDialog({
       amount: totalMobil,
       editorTitle: `Mobil adjustments — ${periodLabel}`,
       editorDescription:
-        "Add or reduce mobil (oil) expense for this day, with a reason.",
+        "Track the mobil (oil) amount for this day, with a reason. Paid in advance — this does not change total expenses or net profit.",
       totalLabel: "Manual mobil adjustments",
       emptyText: "No manual mobil adjustments for this day yet.",
       fallbackReason: "Mobil adjustment",

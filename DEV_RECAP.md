@@ -151,11 +151,11 @@ Up to date as of 2026-12-14: `main` in sync with `origin/main`, working tree cle
 - `npm test` — Run calculation + input tests
 
 ## Key Context for Next Session
-- Expense is now per-km: fuel 6 + mobil 0.5 = **6.5/KM in expenses**; Uber subscription 0.5/KM is prepaid — tracked/shown (`totalSubscription`) but **never** included in total expenses/net profit (§10, supersedes the 7tk/KM model in §1).
+- Expense is now per-km: fuel **6/KM only** in expenses; mobil 0.5/KM and Uber subscription 0.5/KM are both prepaid — tracked/shown (`totalMobil`, `totalSubscription`) but **never** included in total expenses/net profit (§10).
 - Dec 5 has a special ৳140 fuel credit (deducted from expenses, added to net profit); Dec 6 has a ৳145 previous-fuel carry-forward credit.
 - Offline mode is active: service worker + localStorage cache + sync queue.
 - Avg Trip Value = fare ÷ trips (daily card, monthly tile/history column, CSV). Manual per-day fuel adjustments: tap Total Expenses → Fuel row; signed amount + reason, stored in Supabase `expense_adjustments` (run migration `20261211000000_expense_adjustments.sql` first) with offline queue/cache. Applied after Dec 5/6 credits.
 - Manual net-profit adjustments: tap Net Profit card; category `"profit"` in same table (run `20261212000000_profit_adjustments.sql` too) — moves net profit only, expenses unchanged (`totalProfitAdjustment`).
-- Manual mobil + Uber subscription adjustments (§8–10, 2026-12-14): tap Total Expenses → Mobil/Uber subscription row; categories `"mobil"`/`"subscription"` (`totalMobilAdjustment`/`totalSubscriptionAdjustment`) — same table/offline queues, no new migration needed (existing check constraint already allows them). Mobil ± moves expenses/profit inversely; subscription ± is tracking-only (prepaid, §10). Trip-table footer/mobile totals also show adjusted day totals (§9).
+- Manual mobil + Uber subscription adjustments (§8–10, 2026-12-14): tap Total Expenses → Mobil/Uber subscription row; categories `"mobil"`/`"subscription"` (`totalMobilAdjustment`/`totalSubscriptionAdjustment`) — same table/offline queues, no new migration needed (existing check constraint already allows them). Mobil ± is now tracking-only (prepaid, §10) — moves `totalMobil`/`totalMobilAdjustment` but NOT expenses or net profit. Subscription ± is tracking-only. Trip-table footer/mobile totals also show adjusted day totals (§9).
 - Hosting: Vercel free tier at `trip-calculator-alpha.vercel.app`. `NEXT_PUBLIC_SITE_URL` set in Vercel env vars; free uptime monitor (cron-job.org) pings `/dashboard` every 5 min with "treat redirects as success" enabled to prevent Supabase free-tier pausing.
 - Supabase credentials are in `.env.local` (do not commit).

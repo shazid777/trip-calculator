@@ -59,9 +59,10 @@ export function calculateTripFinancials(
   const fuelCost = roundMoney(safeDistance * FUEL_RATE_PER_KM);
   const mobilCost = roundMoney(safeDistance * MOBIL_RATE_PER_KM);
   const subscriptionCost = roundMoney(safeDistance * SUBSCRIPTION_PER_KM);
-  // Uber subscription is prepaid: tracked/shown via subscriptionCost, but
-  // never included in expense (and therefore not deducted from net profit).
-  const expense = roundMoney(fuelCost + mobilCost);
+  // Fuel is the only expense. Mobil and Uber subscription are prepaid /
+  // tracking-only: tracked and shown via mobilCost / subscriptionCost, but
+  // never included in expense (and therefore never deducted from net profit).
+  const expense = roundMoney(fuelCost);
   const netProfit = roundMoney(safeFare - expense);
   const grossProfitPerKm = roundMoney(safeDivide(safeFare, safeDistance));
   return { expense, netProfit, grossProfitPerKm, fuelCost, mobilCost, subscriptionCost };
@@ -483,9 +484,10 @@ export function sumAdjustments(
 
 /**
  * Apply signed manual adjustments to a summary.
- * Expense categories (fuel/mobil): positive adds to that expense category
- * (and total expenses); negative reduces it. Net profit moves the
- * opposite way.
+ * "fuel": positive adds to fuel expense (and total expenses); negative
+ * reduces it. Net profit moves the opposite way.
+ * "mobil": tracking only (prepaid) — moves totalMobil /
+ * totalMobilAdjustment, but never total expenses or net profit.
  * "subscription": tracking only (prepaid) — moves totalSubscription /
  * totalSubscriptionAdjustment, but never total expenses or net profit.
  * "profit" category: positive adds to net profit directly, negative
@@ -502,10 +504,12 @@ export function applyExpenseAdjustments(
   const mobilAdjustment = sumAdjustments(adjustments, "mobil");
   const subscriptionAdjustment = sumAdjustments(adjustments, "subscription");
   const profitAdjustment = sumAdjustments(adjustments, "profit");
-  // Subscription adjustments are excluded: prepaid, tracking only.
-  const totalAdjustment = roundMoney(fuelAdjustment + mobilAdjustment);
+  // Only fuel adjustments affect expenses. Mobil and subscription are
+  // prepaid / tracking-only and are excluded from totalAdjustment.
+  const totalAdjustment = roundMoney(fuelAdjustment);
   if (
     totalAdjustment === 0 &&
+    mobilAdjustment === 0 &&
     profitAdjustment === 0 &&
     subscriptionAdjustment === 0
   ) {

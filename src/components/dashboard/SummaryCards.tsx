@@ -59,12 +59,12 @@ export function SummaryCards({
         ? "loss"
         : "default";
 
-  // Subscription adjustments are tracking-only (prepaid), so they are not
-  // part of the Total Expenses hint.
+  // Fuel and mobil adjustments are tracking-only where applicable: only fuel
+  // adjustments affect Total Expenses. Mobil is prepaid / tracking-only and is
+  // not part of the Total Expenses hint.
   const expenseAdjustmentParts = (
     [
       ["Fuel", summary.totalFuelAdjustment],
-      ["Mobil", summary.totalMobilAdjustment],
     ] as const
   )
     .filter(([, value]) => value !== 0)
