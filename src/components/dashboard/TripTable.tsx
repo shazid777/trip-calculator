@@ -42,9 +42,9 @@ function rowFinancials(row: TripRow, expenseRate: number) {
   const distance = parseAmountInput(row.distance);
   const fare = parseAmountInput(row.fare);
   const rate = row.persisted ? (row.expenseRate ?? expenseRate) : expenseRate;
-  const { expense, netProfit, grossProfitPerKm, fuelCost, mobilCost } =
+  const { expense, netProfit, grossProfitPerKm, fuelCost } =
     calculateTripFinancials(distance, fare);
-  return { distance, fare, rate, expense, netProfit, grossProfitPerKm, fuelCost, mobilCost };
+  return { distance, fare, rate, expense, netProfit, grossProfitPerKm, fuelCost };
 }
 
 export function TripTable({
@@ -311,7 +311,6 @@ export function TripTable({
                     netProfit,
                     grossProfitPerKm,
                     fuelCost,
-                    mobilCost,
                   }, index) => (
                     <tr key={row.key} className="group">
                       <td className="border-b border-slate-100 px-4 py-1.5 text-sm font-medium text-slate-500">
@@ -396,7 +395,7 @@ export function TripTable({
                     <td className="border-b border-slate-100 px-3 py-1.5 text-right tabular-nums text-slate-700">
                       <span className="block">{formatMoney(expense)}</span>
                       <span className="block text-[11px] text-slate-400">
-                        {formatMoney(fuelCost)} fuel · {formatMoney(mobilCost)} mobil
+                        {formatMoney(fuelCost)} fuel
                       </span>
                     </td>
                       <td
@@ -480,7 +479,6 @@ export function TripTable({
                 netProfit,
                 grossProfitPerKm,
                 fuelCost,
-                mobilCost,
               }, index) => (
                 <div
                   key={row.key}
@@ -591,7 +589,7 @@ export function TripTable({
                       {formatMoney(expense)}
                     </span>{" "}
                     <span className="text-slate-400">
-                      {formatMoney(fuelCost)} fuel · {formatMoney(mobilCost)} mobil
+                      {formatMoney(fuelCost)} fuel
                     </span>
                   </span>
                     <span
