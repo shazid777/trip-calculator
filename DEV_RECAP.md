@@ -134,8 +134,30 @@ Same ± editor as fuel, now on all three expense rows in `ExpenseBreakdownDialog
 ## 10. Uber subscription is prepaid — tracking only, never in expenses (2026-12-14, commit `dd83d0e`)
 `calculateTripFinancials` now computes `expense = fuel + mobil` only (6.5/KM); `subscriptionCost` (0.5/KM) is still calculated and shown everywhere (`totalSubscription` daily/monthly, breakdown row, monthly tile) but is **never** included in `totalExpenses`/`netProfit`/`profitPerKm`. Manual `"subscription"` adjustments likewise only move `totalSubscription`/`totalSubscriptionAdjustment` — `applyExpenseAdjustments` excludes them from `totalAdjustment` (early-return now also checks `subscriptionAdjustment` so tracking-only adjustments still record). UI: breakdown totals section adds `Uber subscription (prepaid — not included above) ৳…`; subscription editor copy says tracking-only; monthly tile renamed `Subscription (prepaid)`; Total Expenses card hint no longer lists Uber-subs adjustments; CSV line renamed `Subscription — prepaid, not in expenses (BDT)`. `VARIABLE_EXPENSE_RATE_PER_KM` = fuel + mobil = 6.5. Tests updated (new model + tracking-only subscription cases). Verified: `npm test` 25/25 · typecheck · lint · build.
 
+## 11. Profit Percentage per Trip (2026-12-27)
+
+Each trip row in the daily trip table now shows profit percentage:
+`(netProfit ÷ fare) × 100`. Added to:
+
+- **Desktop trip table:** new "Profit %" column (between Gross / KM and Action).
+- **Mobile trip card:** Profit % in each trip's summary row.
+- **Desktop totals footer:** overall profit % for the day.
+- **`src/lib/format.ts`:** new `formatProfitPercentage()` helper. Zero-fare trips
+  display `0%` instead of NaN/Infinity.
+
+**Files:**
+- `src/lib/format.ts` — Added `formatProfitPercentage`.
+- `src/components/dashboard/TripTable.tsx` — Compute `profitPercentage` per trip
+  (`roundMoney(safeDivide(netProfit, fare) * 100)`), render it in desktop rows,
+  mobile cards, and footer totals.
+
+**Verified:** `npm test` 25/25 · `npm run typecheck` · `npm run lint` · `npm run build` — all pass.
+
 ## Git Status
-Up to date as of 2026-12-14: `main` in sync with `origin/main`, working tree clean.
+Up to date as of 2026-12-27: `main` in sync with `origin/main`, working tree clean.
+- `ba02114` (2026-12-27) — Add profit percentage per trip
+- `edd23cd` (2026-12-27) — Remove mobil from per-trip expense breakdown line
+- `a0cd10e` (2026-12-27) — Make mobil expense prepaid / tracking-only (excluded from expenses)
 - `dd83d0e` (2026-12-14) — Exclude prepaid Uber subscription from expenses (tracking only)
 - `435ba52` (2026-12-14) — Show adjusted day totals in trip-table footer (expense deductions move net profit)
 - `ec63131` (2026-12-14) — Add manual mobil and Uber subscription adjustments (same +/- editor as fuel)
@@ -157,5 +179,6 @@ Up to date as of 2026-12-14: `main` in sync with `origin/main`, working tree cle
 - Avg Trip Value = fare ÷ trips (daily card, monthly tile/history column, CSV). Manual per-day fuel adjustments: tap Total Expenses → Fuel row; signed amount + reason, stored in Supabase `expense_adjustments` (run migration `20261211000000_expense_adjustments.sql` first) with offline queue/cache. Applied after Dec 5/6 credits.
 - Manual net-profit adjustments: tap Net Profit card; category `"profit"` in same table (run `20261212000000_profit_adjustments.sql` too) — moves net profit only, expenses unchanged (`totalProfitAdjustment`).
 - Manual mobil + Uber subscription adjustments (§8–10, 2026-12-14): tap Total Expenses → Mobil/Uber subscription row; categories `"mobil"`/`"subscription"` (`totalMobilAdjustment`/`totalSubscriptionAdjustment`) — same table/offline queues, no new migration needed (existing check constraint already allows them). Mobil ± is now tracking-only (prepaid, §10) — moves `totalMobil`/`totalMobilAdjustment` but NOT expenses or net profit. Subscription ± is tracking-only. Trip-table footer/mobile totals also show adjusted day totals (§9).
+- Profit percentage per trip (§11, 2026-12-27): each trip row in the daily trip table shows profit % = `(netProfit ÷ fare) × 100`, in the desktop table (new "Profit %" column), mobile cards, and footer totals. Zero-fare trips show `0%`.
 - Hosting: Vercel free tier at `trip-calculator-alpha.vercel.app`. `NEXT_PUBLIC_SITE_URL` set in Vercel env vars; free uptime monitor (cron-job.org) pings `/dashboard` every 5 min with "treat redirects as success" enabled to prevent Supabase free-tier pausing.
 - Supabase credentials are in `.env.local` (do not commit).
