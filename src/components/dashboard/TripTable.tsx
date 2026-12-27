@@ -11,7 +11,7 @@ import {
 import type { TripRow } from "@/hooks/useDailyTrips";
 import type { SummaryMetrics } from "@/lib/types";
 import { calculateTripFinancials, roundMoney, safeDivide } from "@/lib/calculations";
-import { formatMoney, formatNumber, formatProfitPerKm, formatSignedMoney } from "@/lib/format";
+import { formatMoney, formatNumber, formatProfitPerKm, formatProfitPercentage, formatSignedMoney } from "@/lib/format";
 import { CURRENCY_SYMBOL, DISTANCE_UNIT } from "@/lib/constants";
 import { parseAmountInput } from "@/lib/numbers";
 import { cn } from "@/lib/cn";
@@ -44,7 +44,17 @@ function rowFinancials(row: TripRow, expenseRate: number) {
   const rate = row.persisted ? (row.expenseRate ?? expenseRate) : expenseRate;
   const { expense, netProfit, grossProfitPerKm, fuelCost } =
     calculateTripFinancials(distance, fare);
-  return { distance, fare, rate, expense, netProfit, grossProfitPerKm, fuelCost };
+  const profitPercentage = roundMoney(safeDivide(netProfit, fare) * 100);
+  return {
+    distance,
+    fare,
+    rate,
+    expense,
+    netProfit,
+    grossProfitPerKm,
+    fuelCost,
+    profitPercentage,
+  };
 }
 
 export function TripTable({
@@ -298,6 +308,9 @@ export function TripTable({
                   <th className="border-b border-slate-100 px-3 py-2.5 text-right font-semibold">
                     Gross / KM
                   </th>
+                  <th className="border-b border-slate-100 px-3 py-2.5 text-right font-semibold">
+                    Profit %
+                  </th>
                   <th className="w-16 border-b border-slate-100 px-4 py-2.5 text-right font-semibold">
                     Action
                   </th>
@@ -311,6 +324,7 @@ export function TripTable({
                     netProfit,
                     grossProfitPerKm,
                     fuelCost,
+                    profitPercentage,
                   }, index) => (
                     <tr key={row.key} className="group">
                       <td className="border-b border-slate-100 px-4 py-1.5 text-sm font-medium text-slate-500">
@@ -411,6 +425,11 @@ export function TripTable({
                       >
                         {formatProfitPerKm(grossProfitPerKm)}
                       </td>
+                      <td
+                        className="border-b border-slate-100 px-3 py-1.5 text-right text-sm tabular-nums text-slate-700"
+                      >
+                        {formatProfitPercentage(profitPercentage)}
+                      </td>
                       <td className="border-b border-slate-100 px-4 py-1.5 text-right">
                         <button
                           type="button"
@@ -455,6 +474,16 @@ export function TripTable({
                   <td className="px-3 py-3 text-right tabular-nums text-slate-700">
                     {formatProfitPerKm(totalsGrossPerKm)}
                   </td>
+                  <td className="px-3 py-3 text-right tabular-nums text-slate-700">
+                    {formatProfitPercentage(
+                      roundMoney(
+                        safeDivide(
+                          displayTotals.netProfit,
+                          displayTotals.fare,
+                        ) * 100,
+                      ),
+                    )}
+                  </td>
                   <td />
                 </tr>
                 {hasAdjustmentDelta ? (
@@ -479,6 +508,7 @@ export function TripTable({
                 netProfit,
                 grossProfitPerKm,
                 fuelCost,
+                profitPercentage,
               }, index) => (
                 <div
                   key={row.key}
@@ -604,6 +634,12 @@ export function TripTable({
                       Gross{" "}
                       <span className="font-medium text-slate-700">
                         {formatProfitPerKm(grossProfitPerKm)}
+                      </span>
+                    </span>
+                    <span className="text-xs text-slate-500 tabular-nums">
+                      Profit{" "}
+                      <span className="font-medium text-slate-700">
+                        {formatProfitPercentage(profitPercentage)}
                       </span>
                     </span>
                   </div>
