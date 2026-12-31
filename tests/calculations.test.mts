@@ -10,6 +10,7 @@ import {
   sumAdjustments,
   summarizeMonth,
   summarizeTrips,
+  summarizeWeeks,
 } from "../src/lib/calculations.ts";
 
 test("Test Case 1: 5 KM at 150 BDT with 8 BDT/KM", () => {
@@ -415,4 +416,55 @@ test("Mobil and subscription adjustments apply per day in the monthly summary", 
   assert.equal(adjusted.netProfit, 790);
   assert.equal(adjusted.profitPerKm, 22.57);
   assert.equal(adjusted.bestEarningDay?.date, "2026-01-03");
+});
+
+test("Weekly summary totals match monthly summary totals", () => {
+  const trips = [
+    { trip_date: "2026-12-01", distance: 5, fare: 150, expense_rate: 8 },
+    { trip_date: "2026-12-05", distance: 10, fare: 250, expense_rate: 8 },
+    { trip_date: "2026-12-10", distance: 20, fare: 600, expense_rate: 8 },
+    { trip_date: "2026-12-20", distance: 15, fare: 450, expense_rate: 8 },
+    { trip_date: "2026-12-28", distance: 25, fare: 750, expense_rate: 8 },
+    { trip_date: "2026-12-31", distance: 30, fare: 900, expense_rate: 8 },
+  ];
+
+  const monthly = summarizeMonth(trips);
+  const weekly = summarizeWeeks(monthly.days, 2026, 12);
+
+  // All 6 days should be distributed across weeks with no day lost.
+  assert.equal(weekly.totalTrips, monthly.tripCount);
+  assert.equal(weekly.totalDistance, monthly.totalDistance);
+  assert.equal(weekly.totalFare, monthly.totalFare);
+  assert.equal(weekly.totalExpenses, monthly.totalExpenses);
+  assert.equal(weekly.netProfit, monthly.netProfit);
+
+  // Week boundaries: Dec has 31 days → weeks: 1-7, 8-14, 15-21, 22-28, 29-31
+  assert.equal(weekly.weeks.length, 5);
+
+  // Week 1: Dec 1, 5 → 2 trips, distance 15, fare 400
+  assert.equal(weekly.weeks[0].weekNumber, 1);
+  assert.equal(weekly.weeks[0].tripCount, 2);
+  assert.equal(weekly.weeks[0].totalFare, 400);
+
+  // Week 2: Dec 10 → 1 trip
+  assert.equal(weekly.weeks[1].weekNumber, 2);
+  assert.equal(weekly.weeks[1].tripCount, 1);
+
+  // Week 3: Dec 20 → 1 trip
+  assert.equal(weekly.weeks[2].weekNumber, 3);
+  assert.equal(weekly.weeks[2].tripCount, 1);
+
+  // Week 4: Dec 28 → 1 trip
+  assert.equal(weekly.weeks[3].weekNumber, 4);
+  assert.equal(weekly.weeks[3].tripCount, 1);
+  assert.equal(weekly.weeks[3].totalFare, 750);
+
+  // Week 5: Dec 31 → 1 trip (Dec 31 must be included in week 5)
+  assert.equal(weekly.weeks[4].weekNumber, 5);
+  assert.equal(weekly.weeks[4].tripCount, 1);
+  assert.equal(weekly.weeks[4].totalFare, 900);
+
+  // Best/worst week should be set
+  assert.notEqual(weekly.bestWeek, null);
+  assert.notEqual(weekly.worstWeek, null);
 });

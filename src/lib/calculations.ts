@@ -260,10 +260,11 @@ export function summarizeWeeks(
   }
 
   const weeks = weekBoundaries.map(({ start, end }, index) => {
-    const weekDays = days.filter((day) => {
-      const dayDate = new Date(day.date);
-      return dayDate >= start && dayDate <= end;
-    });
+    const startStr = toDateInputValue(start);
+    const endStr = toDateInputValue(end);
+    const weekDays = days.filter(
+      (day) => day.date >= startStr && day.date <= endStr,
+    );
 
     const stats = weekDays.reduce<SummaryMetrics>(
       (accumulator, day) => ({
