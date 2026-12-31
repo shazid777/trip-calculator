@@ -121,3 +121,42 @@ export function shiftMonth(monthValue: string, delta: number): string {
   const date = new Date(Number(match[1]), Number(match[2]) - 1 + delta, 1);
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}`;
 }
+
+export function getWeekBoundaries(
+  year: number,
+  month: number,
+): { start: Date; end: Date }[] {
+  const lastDay = new Date(year, month, 0);
+  const totalDays = lastDay.getDate();
+
+  const weeks: { start: Date; end: Date }[] = [];
+  let weekStart = 1;
+  while (weekStart <= totalDays) {
+    const weekEnd = Math.min(weekStart + 6, totalDays);
+    weeks.push({
+      start: new Date(year, month - 1, weekStart),
+      end: new Date(year, month - 1, weekEnd),
+    });
+    weekStart = weekEnd + 1;
+  }
+  return weeks;
+}
+
+export function getWeekNumber(dateValue: string): number {
+  const date = parseDateValue(dateValue);
+  const dayOfMonth = date.getDate();
+  return Math.ceil(dayOfMonth / 7);
+}
+
+export function formatWeekLabel(start: Date, end: Date): string {
+  const startLabel = start.toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+  });
+  const endLabel = end.toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+  return `${startLabel} – ${endLabel}`;
+}

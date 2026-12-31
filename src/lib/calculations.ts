@@ -7,6 +7,8 @@ import type {
   MonthlySummary,
   SummaryMetrics,
   TripFinancials,
+  WeeklyStats,
+  WeeklySummary,
 } from "./types";
 import {
   DEC5_ADJUSTMENT_DATE,
@@ -17,6 +19,11 @@ import {
   MOBIL_RATE_PER_KM,
   SUBSCRIPTION_PER_KM,
 } from "./constants.ts";
+import {
+  formatWeekLabel,
+  getWeekBoundaries,
+  toDateInputValue,
+} from "./dates.ts";
 
 export function toSafeNumber(value: unknown): number {
   const parsed = typeof value === "number" ? value : Number(value);
@@ -226,6 +233,201 @@ export function summarizeMonth(trips: DatedCalculableTrip[]): MonthlySummary {
     ...metrics,
     bestEarningDay,
     days,
+  };
+}
+
+export function summarizeWeeks(
+  days: DailyHistoryRow[],
+  year: number,
+  month: number,
+): WeeklySummary {
+  const weekBoundaries = getWeekBoundaries(year, month);
+
+  if (days.length === 0) {
+    return {
+      weeks: [],
+      bestWeek: null,
+      worstWeek: null,
+      bestKmWeek: null,
+      worstKmWeek: null,
+      totalTrips: 0,
+      totalDistance: 0,
+      totalFare: 0,
+      totalExpenses: 0,
+      netProfit: 0,
+      profitPerKm: 0,
+    };
+  }
+
+  const weeks = weekBoundaries.map(({ start, end }, index) => {
+    const weekDays = days.filter((day) => {
+      const dayDate = new Date(day.date);
+      return dayDate >= start && dayDate <= end;
+    });
+
+    const stats = weekDays.reduce<SummaryMetrics>(
+      (accumulator, day) => ({
+        tripCount: accumulator.tripCount + day.tripCount,
+        totalDistance: accumulator.totalDistance + day.totalDistance,
+        totalFare: accumulator.totalFare + day.totalFare,
+        totalExpenses: accumulator.totalExpenses + day.totalExpenses,
+        totalFuel: accumulator.totalFuel + day.totalFuel,
+        totalMobil: accumulator.totalMobil + day.totalMobil,
+        totalSubscription: accumulator.totalSubscription + day.totalSubscription,
+        totalFuelAdjustment:
+          accumulator.totalFuelAdjustment + (day.totalFuelAdjustment ?? 0),
+        totalMobilAdjustment:
+          accumulator.totalMobilAdjustment + (day.totalMobilAdjustment ?? 0),
+        totalSubscriptionAdjustment:
+          accumulator.totalSubscriptionAdjustment +
+          (day.totalSubscriptionAdjustment ?? 0),
+        totalProfitAdjustment:
+          accumulator.totalProfitAdjustment + (day.totalProfitAdjustment ?? 0),
+        averageKmPerTrip: 0,
+        averageTripValue: 0,
+        netProfit: accumulator.netProfit + day.netProfit,
+        grossProfitPerKm: 0,
+        profitPerKm: 0,
+      }),
+      {
+        tripCount: 0,
+        totalDistance: 0,
+        totalFare: 0,
+        totalExpenses: 0,
+        totalFuel: 0,
+        totalMobil: 0,
+        totalSubscription: 0,
+        totalFuelAdjustment: 0,
+        totalMobilAdjustment: 0,
+        totalSubscriptionAdjustment: 0,
+        totalProfitAdjustment: 0,
+        averageKmPerTrip: 0,
+        averageTripValue: 0,
+        netProfit: 0,
+        grossProfitPerKm: 0,
+        profitPerKm: 0,
+      },
+    );
+
+    stats.averageKmPerTrip = roundDistance(
+      safeDivide(stats.totalDistance, stats.tripCount),
+    );
+    stats.averageTripValue = roundMoney(
+      safeDivide(stats.totalFare, stats.tripCount),
+    );
+    stats.grossProfitPerKm = roundMoney(
+      safeDivide(stats.totalFare, stats.totalDistance),
+    );
+    stats.profitPerKm = roundMoney(
+      safeDivide(stats.netProfit, stats.totalDistance),
+    );
+
+    const bestDay =
+      weekDays.length > 0
+        ? weekDays.reduce<DailyHistoryRow | null>((best, day) => {
+            if (!best || day.netProfit > best.netProfit) {
+              return day;
+            }
+            return best;
+          }, null)
+        : null;
+    const worstDay =
+      weekDays.length > 0
+        ? weekDays.reduce<DailyHistoryRow | null>((worst, day) => {
+            if (!worst || day.netProfit < worst.netProfit) {
+              return day;
+            }
+            return worst;
+          }, null)
+        : null;
+    const bestKmDay =
+      weekDays.length > 0
+        ? weekDays.reduce<DailyHistoryRow | null>((best, day) => {
+            if (!best || day.totalDistance > best.totalDistance) {
+              return day;
+            }
+            return best;
+          }, null)
+        : null;
+    const worstKmDay =
+      weekDays.length > 0
+        ? weekDays.reduce<DailyHistoryRow | null>((worst, day) => {
+            if (!worst || day.totalDistance < worst.totalDistance) {
+              return day;
+            }
+            return worst;
+          }, null)
+        : null;
+
+    return {
+      ...stats,
+      weekNumber: index + 1,
+      start: toDateInputValue(start),
+      end: toDateInputValue(end),
+      label: formatWeekLabel(start, end),
+      bestDay,
+      worstDay,
+      bestKmDay,
+      worstKmDay,
+    };
+  });
+
+  const bestWeek =
+    weeks.length > 0
+      ? weeks.reduce<WeeklyStats | null>((best, week) => {
+          if (!best || week.netProfit > best.netProfit) {
+            return week;
+          }
+          return best;
+        }, null)
+      : null;
+  const worstWeek =
+    weeks.length > 0
+      ? weeks.reduce<WeeklyStats | null>((worst, week) => {
+          if (!worst || week.netProfit < worst.netProfit) {
+            return week;
+          }
+          return worst;
+        }, null)
+      : null;
+  const bestKmWeek =
+    weeks.length > 0
+      ? weeks.reduce<WeeklyStats | null>((best, week) => {
+          if (!best || week.totalDistance > best.totalDistance) {
+            return week;
+          }
+          return best;
+        }, null)
+      : null;
+  const worstKmWeek =
+    weeks.length > 0
+      ? weeks.reduce<WeeklyStats | null>((worst, week) => {
+          if (!worst || week.totalDistance < worst.totalDistance) {
+            return week;
+          }
+          return worst;
+        }, null)
+      : null;
+
+  const totalTrips = weeks.reduce((acc, week) => acc + week.tripCount, 0);
+  const totalDistance = weeks.reduce((acc, week) => acc + week.totalDistance, 0);
+  const totalFare = weeks.reduce((acc, week) => acc + week.totalFare, 0);
+  const totalExpenses = weeks.reduce((acc, week) => acc + week.totalExpenses, 0);
+  const netProfit = weeks.reduce((acc, week) => acc + week.netProfit, 0);
+  const profitPerKm = roundMoney(safeDivide(netProfit, totalDistance));
+
+  return {
+    weeks,
+    bestWeek,
+    worstWeek,
+    bestKmWeek,
+    worstKmWeek,
+    totalTrips,
+    totalDistance,
+    totalFare,
+    totalExpenses,
+    netProfit,
+    profitPerKm,
   };
 }
 

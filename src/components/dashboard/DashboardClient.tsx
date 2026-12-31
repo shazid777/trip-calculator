@@ -11,6 +11,7 @@ import { useMonthlyTrips } from "@/hooks/useMonthlyTrips";
 import { useExpenseRate } from "@/hooks/useExpenseRate";
 import { useExpenseAdjustments } from "@/hooks/useExpenseAdjustments";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
+import type { WeeklySummary } from "@/lib/types";
 import {
   applyDec5FuelAdjustment,
   applyDec5FuelAdjustmentToMonthly,
@@ -21,6 +22,7 @@ import {
   calculateTripFinancials,
   summarizeMonth,
   summarizeTrips,
+  summarizeWeeks,
 } from "@/lib/calculations";
 import { parseAmountInput } from "@/lib/numbers";
 import { DEC5_ADJUSTMENT_DATE, DEC6_ADJUSTMENT_DATE } from "@/lib/constants";
@@ -39,6 +41,7 @@ import { ExportButtons } from "./ExportButtons";
 import { SummaryCards } from "./SummaryCards";
 import { TripTable } from "./TripTable";
 import { MonthlyReport } from "./MonthlyReport";
+import { WeeklyReport } from "./WeeklyReport";
 import { DailyHistory } from "./DailyHistory";
 import { ExpenseBreakdownDialog } from "./ExpenseBreakdownDialog";
 import { NetProfitDialog } from "./NetProfitDialog";
@@ -248,6 +251,13 @@ export function DashboardClient({
     result = applyExpenseAdjustmentsToMonthly(result, monthlyAdjustments);
     return result;
   }, [monthlyTrips, reportMonth.start, reportMonth.end, monthlyAdjustments]);
+
+  const weeklySummary = useMemo<WeeklySummary>(() => {
+    const [yearStr, monthStr] = reportMonth.value.split("-");
+    const year = Number(yearStr);
+    const month = Number(monthStr);
+    return summarizeWeeks(monthlySummary.days, year, month);
+  }, [monthlySummary.days, reportMonth.value]);
 
   const handleDateChange = useCallback(
     (nextDate: string) => {
@@ -526,6 +536,12 @@ export function DashboardClient({
           loading={monthlyLoading}
           error={monthlyError}
           onMonthChange={handleReportMonthChange}
+        />
+
+        <WeeklyReport
+          summary={weeklySummary}
+          loading={monthlyLoading}
+          error={monthlyError}
         />
 
         <DailyHistory

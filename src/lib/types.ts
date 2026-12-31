@@ -70,6 +70,38 @@ export interface MonthlySummary extends SummaryMetrics {
   days: DailyHistoryRow[];
 }
 
+export interface WeekInfo {
+  weekNumber: number;
+  start: string;
+  end: string;
+  label: string;
+}
+
+export interface WeeklyStats extends SummaryMetrics {
+  weekNumber: number;
+  start: string;
+  end: string;
+  label: string;
+  bestDay: DailyHistoryRow | null;
+  worstDay: DailyHistoryRow | null;
+  bestKmDay: DailyHistoryRow | null;
+  worstKmDay: DailyHistoryRow | null;
+}
+
+export interface WeeklySummary {
+  weeks: WeeklyStats[];
+  bestWeek: WeeklyStats | null;
+  worstWeek: WeeklyStats | null;
+  bestKmWeek: WeeklyStats | null;
+  worstKmWeek: WeeklyStats | null;
+  totalTrips: number;
+  totalDistance: number;
+  totalFare: number;
+  totalExpenses: number;
+  netProfit: number;
+  profitPerKm: number;
+}
+
 export interface MonthInfo {
   year: number;
   month: number;
