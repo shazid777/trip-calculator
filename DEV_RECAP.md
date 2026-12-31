@@ -155,7 +155,7 @@ Each trip row in the daily trip table now shows profit percentage:
 
 ## 12. Weekly Performance Review (2026-12-31)
 
-A new weekly performance review section is shown below the monthly report. Each month is divided into 4 weeks (days 1-7, 8-14, 15-21, 22-end of month):
+A new weekly performance review section is shown below the monthly report. Each month is divided into 7-day chunks starting from day 1 (e.g. 1-7, 8-14, 15-21, 22-28, 29-end for a 31-day month):
 
 - **Week summary tiles:** total distance, trips, fare, expenses, net profit, profit/KM
 - **Best / Worst week:** week number and date range with highest/lowest net profit
@@ -164,14 +164,26 @@ A new weekly performance review section is shown below the monthly report. Each 
 **Files:**
 - `src/lib/types.ts` — Added `WeekInfo`, `WeeklyStats`, `WeeklySummary` interfaces
 - `src/lib/dates.ts` — Added `getWeekBoundaries`, `getWeekNumber`, `formatWeekLabel`
-- `src/lib/calculations.ts` — Added `summarizeWeeks` to aggregate daily rows into 4 weeks
+- `src/lib/calculations.ts` — Added `summarizeWeeks` to aggregate daily rows into weeks
 - `src/components/dashboard/WeeklyReport.tsx` — New collapsible weekly breakdown component
 - `src/components/dashboard/DashboardClient.tsx` — Wires up `weeklySummary` and renders `WeeklyReport` below `MonthlyReport`
 
-**Verified:** `npm test` 25/25 · `npm run typecheck` · `npm run lint` · `npm run build` — all pass.
+**Verified:** `npm test` 26/26 · `npm run typecheck` · `npm run lint` · `npm run build` — all pass.
+
+
+## 13. Weekly summary timezone bug fix (2026-12-31)
+
+Fixed `summarizeWeeks` excluding the last day of the month from the final week. The bug was comparing `Date` objects where `new Date("YYYY-MM-DD")` creates UTC midnight but `new Date(year, month-1, day)` creates a local-time date. In timezones ahead of UTC (e.g. Bangladesh UTC+6), this caused the last day of the month to fall outside the week boundary, making weekly net profit lower than monthly net profit. Fixed by comparing `YYYY-MM-DD` date strings directly via `toDateInputValue`.
+
+**Files:**
+- `src/lib/calculations.ts` — Compare date strings instead of Date objects in `summarizeWeeks`
+- `tests/calculations.test.mts` — Added regression test verifying weekly totals match monthly totals and last day of month is included
+
+**Verified:** `npm test` 26/26 · `npm run typecheck` · `npm run lint` · `npm run build` — all pass.
 
 ## Git Status
 Up to date as of 2026-12-31: `main` in sync with `origin/main`, working tree clean.
+- `91b7e29` (2026-12-31) — Fix weekly summary missing last day of month (timezone bug)
 - `c455061` (2026-12-31) — Add weekly performance review feature
 - `ba02114` (2026-12-27) — Add profit percentage per trip
 - `edd23cd` (2026-12-27) — Remove mobil from per-trip expense breakdown line
