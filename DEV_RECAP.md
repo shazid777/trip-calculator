@@ -153,8 +153,26 @@ Each trip row in the daily trip table now shows profit percentage:
 
 **Verified:** `npm test` 25/25 · `npm run typecheck` · `npm run lint` · `npm run build` — all pass.
 
+## 12. Weekly Performance Review (2026-12-31)
+
+A new weekly performance review section is shown below the monthly report. Each month is divided into 4 weeks (days 1-7, 8-14, 15-21, 22-end of month):
+
+- **Week summary tiles:** total distance, trips, fare, expenses, net profit, profit/KM
+- **Best / Worst week:** week number and date range with highest/lowest net profit
+- **Expandable week rows:** each week expands to show per-week metrics plus best day, worst day, best KM day, and worst KM day with dates and values
+
+**Files:**
+- `src/lib/types.ts` — Added `WeekInfo`, `WeeklyStats`, `WeeklySummary` interfaces
+- `src/lib/dates.ts` — Added `getWeekBoundaries`, `getWeekNumber`, `formatWeekLabel`
+- `src/lib/calculations.ts` — Added `summarizeWeeks` to aggregate daily rows into 4 weeks
+- `src/components/dashboard/WeeklyReport.tsx` — New collapsible weekly breakdown component
+- `src/components/dashboard/DashboardClient.tsx` — Wires up `weeklySummary` and renders `WeeklyReport` below `MonthlyReport`
+
+**Verified:** `npm test` 25/25 · `npm run typecheck` · `npm run lint` · `npm run build` — all pass.
+
 ## Git Status
-Up to date as of 2026-12-27: `main` in sync with `origin/main`, working tree clean.
+Up to date as of 2026-12-31: `main` in sync with `origin/main`, working tree clean.
+- `c455061` (2026-12-31) — Add weekly performance review feature
 - `ba02114` (2026-12-27) — Add profit percentage per trip
 - `edd23cd` (2026-12-27) — Remove mobil from per-trip expense breakdown line
 - `a0cd10e` (2026-12-27) — Make mobil expense prepaid / tracking-only (excluded from expenses)
