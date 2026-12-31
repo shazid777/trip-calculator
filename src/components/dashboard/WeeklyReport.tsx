@@ -316,7 +316,9 @@ export function WeeklyReport({
                               {formatDateLabel(week.bestKmDay?.date ?? "—")}
                             </p>
                             <p className="text-sm font-semibold tabular-nums text-emerald-600">
-                              {formatDistance(week.bestKmDay?.totalDistance ?? 0)}
+                              {formatProfitPerKm(
+                                week.bestKmDay?.grossProfitPerKm ?? 0,
+                              )}
                             </p>
                           </div>
                           <div className="rounded-lg border border-slate-200 p-2">
@@ -328,7 +330,9 @@ export function WeeklyReport({
                               {formatDateLabel(week.worstKmDay?.date ?? "—")}
                             </p>
                             <p className="text-sm font-semibold tabular-nums text-rose-600">
-                              {formatDistance(week.worstKmDay?.totalDistance ?? 0)}
+                              {formatProfitPerKm(
+                                week.worstKmDay?.grossProfitPerKm ?? 0,
+                              )}
                             </p>
                           </div>
                         </div>

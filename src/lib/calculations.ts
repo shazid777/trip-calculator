@@ -344,7 +344,7 @@ export function summarizeWeeks(
     const bestKmDay =
       weekDays.length > 0
         ? weekDays.reduce<DailyHistoryRow | null>((best, day) => {
-            if (!best || day.totalDistance > best.totalDistance) {
+            if (!best || day.grossProfitPerKm > best.grossProfitPerKm) {
               return day;
             }
             return best;
@@ -353,7 +353,7 @@ export function summarizeWeeks(
     const worstKmDay =
       weekDays.length > 0
         ? weekDays.reduce<DailyHistoryRow | null>((worst, day) => {
-            if (!worst || day.totalDistance < worst.totalDistance) {
+            if (!worst || day.grossProfitPerKm < worst.grossProfitPerKm) {
               return day;
             }
             return worst;
